@@ -1,4 +1,6 @@
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 
 /// <summary>
@@ -27,6 +29,9 @@ public class PlayerController : MonoBehaviour
     private Vector2 _touchStart;
     private Vector2 _touchCurrent;
     private bool _touchActive;
+    private bool _touchOnUI;
+
+    private static readonly List<RaycastResult> _uiHits = new();
 
     private void Awake()
     {
@@ -102,11 +107,26 @@ public class PlayerController : MonoBehaviour
         else
         {
             _touchActive = false;
+            _touchOnUI = false;
+            return Vector2.zero;
+        }
+
+        // Sentuhan yang dimulai di atas tombol UI (pause, dll.) tidak menggerakkan karakter
+        // sampai jari diangkat. Saat game di-pause, joystick juga dimatikan.
+        if (_touchOnUI) return Vector2.zero;
+        if (Time.timeScale <= 0f)
+        {
+            _touchActive = false;
             return Vector2.zero;
         }
 
         if (!_touchActive)
         {
+            if (IsPointerOverUI(pointer))
+            {
+                _touchOnUI = true;
+                return Vector2.zero;
+            }
             _touchActive = true;
             _touchStart = pointer;
         }
@@ -115,6 +135,17 @@ public class PlayerController : MonoBehaviour
         Vector2 delta = (_touchCurrent - _touchStart) / Mathf.Max(1f, touchRadius);
         if (delta.magnitude < touchDeadzone) return Vector2.zero;
         return Vector2.ClampMagnitude(delta, 1f);
+    }
+
+    private static bool IsPointerOverUI(Vector2 screenPosition)
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null) return false;
+
+        PointerEventData data = new(eventSystem) { position = screenPosition };
+        _uiHits.Clear();
+        eventSystem.RaycastAll(data, _uiHits);
+        return _uiHits.Count > 0;
     }
 
     private Vector3 CameraRelativeDirection(Vector2 input)
