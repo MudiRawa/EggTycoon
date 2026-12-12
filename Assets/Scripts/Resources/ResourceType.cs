@@ -7,4 +7,5 @@ public enum ResourceType
     Corn = 1,
     Egg = 2,
     EggPack = 3,
+    Money = 4,
 }

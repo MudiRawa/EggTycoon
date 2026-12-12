@@ -5,13 +5,22 @@ using UnityEngine;
 /// Meja kemasan: pemain menaruh telur, 3 telur diubah menjadi 1 paket telur,
 /// lalu paket bisa diambil pemain untuk dijual.
 /// </summary>
-public class PackagingStation : MonoBehaviour
+public class PackagingStation : MonoBehaviour, IUpgradeable
 {
     [Header("Kemasan")]
     [SerializeField] private int eggsPerPack = 3;
     [SerializeField] private float packDuration = 6f;
     [SerializeField] private int inputCapacity = 15;
     [SerializeField] private int outputCapacity = 15;
+
+    [Header("Upgrade")]
+    [SerializeField]
+    private PackagingUpgradeLevel[] upgradeLevels =
+    {
+        new PackagingUpgradeLevel { cost = 15, packDuration = 4f },
+        new PackagingUpgradeLevel { cost = 35, packDuration = 3f },
+        new PackagingUpgradeLevel { cost = 70, packDuration = 2f },
+    };
 
     [Header("Interaksi")]
     [SerializeField] private float interactRadius = 2.5f;
@@ -20,6 +29,7 @@ public class PackagingStation : MonoBehaviour
 
     [Header("Visual")]
     [SerializeField] private Transform packVisualRoot;
+    [SerializeField] private GameObject packPrefab;
 
     private readonly List<GameObject> _packVisuals = new();
     private int _eggs;
@@ -27,9 +37,14 @@ public class PackagingStation : MonoBehaviour
     private float _packTimer;
     private float _depositTimer;
     private float _pickupTimer;
+    private int _upgradeLevel;
 
     public int EggBuffer => _eggs;
     public int PackBuffer => _packs;
+    public int Level => _upgradeLevel + 1;
+    public bool CanUpgrade => upgradeLevels != null && _upgradeLevel < upgradeLevels.Length;
+    public int NextUpgradeCost => CanUpgrade ? upgradeLevels[_upgradeLevel].cost : 0;
+    public float PackDuration => packDuration;
 
     private void Update()
     {
@@ -93,13 +108,23 @@ public class PackagingStation : MonoBehaviour
         return Vector3.Distance(transform.position, point) <= interactRadius;
     }
 
-    /// <summary>Menata paket yang sudah jadi sebagai objek baru di atas wadah hasil.</summary>
+    /// <summary>Menata paket yang sudah jadi di atas wadah hasil.</summary>
     private void SpawnPackVisual()
     {
-        Transform parent = packVisualRoot != null ? packVisualRoot : transform;
+        if (packPrefab == null)
+        {
+            Debug.LogWarning("PackagingStation: packPrefab belum diisi.", this);
+            return;
+        }
 
-        GameObject pack = new("PaketTelur");
-        pack.transform.SetParent(parent, false);
+        // Paket ditempel ke stasiun (skalanya seragam) agar bentuknya tidak
+        // gepeng mengikuti skala wadah hasil.
+        GameObject pack = Instantiate(packPrefab, transform, false);
+        pack.name = "PaketTelur";
+
+        Vector3 origin = packVisualRoot != null
+            ? packVisualRoot.position
+            : transform.position + Vector3.up * 1.15f;
 
         const int columns = 3;
         int index = _packVisuals.Count;
@@ -107,28 +132,14 @@ public class PackagingStation : MonoBehaviour
         int row = (index / columns) % 3;
         int layer = index / (columns * 3);
 
-        pack.transform.localPosition = new Vector3(
-            (column - (columns - 1) * 0.5f) * 0.27f,
-            0.55f + layer * 0.12f,
-            (row - 1) * 0.25f);
+        Vector3 offset = new(
+            (column - 1) * 0.28f,
+            0.22f + layer * 0.12f,
+            (row - 1) * 0.24f);
 
-        GameObject carton = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        carton.name = "Karton";
-        Destroy(carton.GetComponent<Collider>());
-        carton.transform.SetParent(pack.transform, false);
-        carton.transform.localScale = new Vector3(0.26f, 0.06f, 0.2f);
-        SetColor(carton, new Color(0.86f, 0.64f, 0.32f));
-
-        for (int i = 0; i < 3; i++)
-        {
-            GameObject egg = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            egg.name = "Telur";
-            Destroy(egg.GetComponent<Collider>());
-            egg.transform.SetParent(pack.transform, false);
-            egg.transform.localPosition = new Vector3((i - 1) * 0.075f, 0.06f, 0f);
-            egg.transform.localScale = new Vector3(0.05f, 0.055f, 0.05f);
-            SetColor(egg, new Color(0.97f, 0.95f, 0.88f));
-        }
+        pack.transform.position = origin + offset;
+        pack.transform.rotation = transform.rotation * Quaternion.Euler(0f, Random.Range(-8f, 8f), 0f);
+        pack.transform.localScale = Vector3.one * 0.8f;
 
         _packVisuals.Add(pack);
     }
@@ -142,12 +153,21 @@ public class PackagingStation : MonoBehaviour
         _packVisuals.RemoveAt(last);
     }
 
-    private static void SetColor(GameObject target, Color color)
+    /// <summary>Menerapkan parameter level berikutnya ke kecepatan pengemasan.</summary>
+    public void ApplyUpgrade()
     {
-        MeshRenderer meshRenderer = target.GetComponent<MeshRenderer>();
-        MaterialPropertyBlock block = new();
-        block.SetColor("_BaseColor", color);
-        block.SetColor("_Color", color);
-        meshRenderer.SetPropertyBlock(block);
+        if (!CanUpgrade) return;
+
+        PackagingUpgradeLevel level = upgradeLevels[_upgradeLevel];
+        packDuration = Mathf.Max(0.25f, level.packDuration);
+        _upgradeLevel++;
+    }
+
+    /// <summary>Parameter pengemasan setelah upgrade tertentu.</summary>
+    [System.Serializable]
+    public class PackagingUpgradeLevel
+    {
+        public int cost = 15;
+        public float packDuration = 4f;
     }
 }

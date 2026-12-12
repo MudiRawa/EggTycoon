@@ -5,11 +5,23 @@ using UnityEngine;
 /// Kebun jagung: menjatuhkan biji jagung dengan fisika sehingga menumpuk tidak beraturan
 /// di atas tray, lalu pemain mengambilnya otomatis saat berada dalam jangkauan.
 /// </summary>
-public class CornField : MonoBehaviour
+public class CornField : MonoBehaviour, IUpgradeable
 {
     [Header("Produksi")]
     [SerializeField] private float productionInterval = 3f;
     [SerializeField] private int cornPerSpawn = 3;
+
+    [Header("Upgrade")]
+    [SerializeField]
+    private CornUpgradeLevel[] upgradeLevels =
+    {
+        new CornUpgradeLevel { cost = 10, productionInterval = 2f, cornPerSpawn = 1 },
+        new CornUpgradeLevel { cost = 25, productionInterval = 1.5f, cornPerSpawn = 1 },
+        new CornUpgradeLevel { cost = 50, productionInterval = 1f, cornPerSpawn = 2 },
+    };
+
+    [Header("Prefab")]
+    [SerializeField] private GameObject cornPrefab;
 
     [Header("Jatuh & Tumpukan")]
     [SerializeField] private Transform pileAnchor;
@@ -17,7 +29,6 @@ public class CornField : MonoBehaviour
     [SerializeField] private float spawnHeight = 1.4f;
     [SerializeField] private Vector2 spawnArea = new(2f, 1.5f);
     [SerializeField] private float initialDownSpeed = 1.2f;
-    [SerializeField] private Vector3 kernelScale = new(0.07f, 0.09f, 0.07f);
 
     [Header("Pengambilan")]
     [SerializeField] private float pickupRadius = 2.5f;
@@ -28,8 +39,14 @@ public class CornField : MonoBehaviour
     private Vector3 _spawnCenter;
     private float _spawnTimer;
     private float _pickupTimer;
+    private int _upgradeLevel;
 
     public int Stored => _kernels.Count;
+    public int Level => _upgradeLevel + 1;
+    public bool CanUpgrade => upgradeLevels != null && _upgradeLevel < upgradeLevels.Length;
+    public int NextUpgradeCost => CanUpgrade ? upgradeLevels[_upgradeLevel].cost : 0;
+    public float ProductionInterval => productionInterval;
+    public int CornPerSpawn => cornPerSpawn;
 
     private void Start()
     {
@@ -73,9 +90,15 @@ public class CornField : MonoBehaviour
 
     private void SpawnKernel()
     {
-        GameObject kernel = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        if (cornPrefab == null)
+        {
+            Debug.LogWarning("CornField: cornPrefab belum diisi.", this);
+            return;
+        }
+
+        Transform parent = pileRoot != null ? pileRoot : transform;
+        GameObject kernel = Instantiate(cornPrefab, parent, false);
         kernel.name = "CornKernel";
-        kernel.transform.SetParent(pileRoot != null ? pileRoot : transform, false);
 
         Vector2 offset = Random.insideUnitCircle * 0.5f;
         kernel.transform.position = _spawnCenter + new Vector3(
@@ -83,27 +106,53 @@ public class CornField : MonoBehaviour
             Random.Range(-0.05f, 0.05f),
             offset.y * spawnArea.y);
         kernel.transform.rotation = Random.rotation;
-        kernel.transform.localScale = kernelScale;
 
-        Rigidbody rb = kernel.AddComponent<Rigidbody>();
+        Rigidbody rb = kernel.GetComponent<Rigidbody>();
+        if (rb == null) rb = kernel.AddComponent<Rigidbody>();
         rb.mass = 0.05f;
         rb.linearDamping = 0.05f;
         rb.angularDamping = 0.8f;
         rb.linearVelocity = new Vector3(Random.Range(-0.2f, 0.2f), -initialDownSpeed, Random.Range(-0.2f, 0.2f));
         rb.angularVelocity = Random.insideUnitSphere * 4f;
 
-        MeshRenderer meshRenderer = kernel.GetComponent<MeshRenderer>();
-        MaterialPropertyBlock block = new();
-        block.SetColor("_BaseColor", new Color(0.98f, 0.82f, 0.12f));
-        block.SetColor("_Color", new Color(0.98f, 0.82f, 0.12f));
-        meshRenderer.SetPropertyBlock(block);
+        EnsureCollider(kernel);
 
         _kernels.Add(kernel);
+    }
+
+    private static void EnsureCollider(GameObject target)
+    {
+        if (target.GetComponentInChildren<Collider>() != null) return;
+
+        CapsuleCollider collider = target.AddComponent<CapsuleCollider>();
+        collider.radius = 0.5f;
+        collider.height = 2f;
+        collider.direction = 1;
     }
 
     private void DestroyKernel(int index)
     {
         Destroy(_kernels[index]);
         _kernels.RemoveAt(index);
+    }
+
+    /// <summary>Menerapkan parameter level berikutnya ke produksi jagung.</summary>
+    public void ApplyUpgrade()
+    {
+        if (!CanUpgrade) return;
+
+        CornUpgradeLevel level = upgradeLevels[_upgradeLevel];
+        productionInterval = Mathf.Max(0.1f, level.productionInterval);
+        cornPerSpawn = Mathf.Max(1, level.cornPerSpawn);
+        _upgradeLevel++;
+    }
+
+    /// <summary>Parameter produksi setelah upgrade tertentu.</summary>
+    [System.Serializable]
+    public class CornUpgradeLevel
+    {
+        public int cost = 10;
+        public float productionInterval = 2f;
+        public int cornPerSpawn = 1;
     }
 }

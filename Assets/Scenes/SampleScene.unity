@@ -189,7 +189,7 @@ Transform:
   m_GameObject: {fileID: 56290670}
   serializedVersion: 2
   m_LocalRotation: {x: 0.35355338, y: 0.35355338, z: -0.1464466, w: 0.8535535}
-  m_LocalPosition: {x: -5, y: 8.37, z: -17.11}
+  m_LocalPosition: {x: -5, y: 13.23, z: 1.6300001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -415,7 +415,7 @@ Transform:
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
   m_LocalRotation: {x: 0.35355338, y: 0.35355338, z: -0.1464466, w: 0.8535535}
-  m_LocalPosition: {x: -5, y: 8.37, z: -17.11}
+  m_LocalPosition: {x: -5, y: 13.23, z: 1.6300001}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -447,7 +447,7 @@ MonoBehaviour:
   m_RenderPostProcessing: 1
   m_Antialiasing: 0
   m_AntialiasingQuality: 2
-  m_StopNaN: 0
+  m_StopNaN: 1
   m_Dithering: 0
   m_ClearDepth: 1
   m_AllowXRRendering: 1
@@ -623,6 +623,7 @@ GameObject:
   - component: {fileID: 372858372}
   - component: {fileID: 372858371}
   - component: {fileID: 372858375}
+  - component: {fileID: 1742031111}
   m_Layer: 0
   m_Name: Pengemas telur
   m_TagString: Untagged
@@ -740,10 +741,18 @@ MonoBehaviour:
   packDuration: 6
   inputCapacity: 15
   outputCapacity: 15
+  upgradeLevels:
+  - cost: 15
+    packDuration: 4
+  - cost: 35
+    packDuration: 3
+  - cost: 70
+    packDuration: 2
   interactRadius: 2.5
   depositInterval: 0.08
   pickupInterval: 0.08
   packVisualRoot: {fileID: 968076146}
+  packPrefab: {fileID: 100000, guid: 74667a2c24a141db8f0331c07618a493, type: 3}
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -817,7 +826,7 @@ Light:
   m_AreaSize: {x: 1, y: 1}
   m_BounceIntensity: 1
   m_ColorTemperature: 5000
-  m_UseColorTemperature: 1
+  m_UseColorTemperature: 0
   m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
   m_UseBoundingSphereOverride: 0
   m_UseViewFrustumForShadowCasterCull: 1
@@ -1032,6 +1041,37 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &844313364
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 844313365}
+  m_Layer: 0
+  m_Name: Buyer Wait
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &844313365
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 844313364}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -0.75461, y: 0, z: -29.61}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &864350878
 GameObject:
   m_ObjectHideFlags: 0
@@ -1172,8 +1212,8 @@ Transform:
   m_GameObject: {fileID: 968076145}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: -0.117, z: -0.678}
-  m_LocalScale: {x: 0.5, y: 0.31, z: 0.5}
+  m_LocalPosition: {x: 0, y: 0.109, z: -0.651}
+  m_LocalScale: {x: 0.5, y: 0.08, z: 0.5}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 372858374}
@@ -1610,6 +1650,7 @@ MonoBehaviour:
   localDirection: {x: 0, y: 0, z: -1}
   speed: 1.5
   acceleration: 12
+  angularDamping: 15
 --- !u!1 &1483203753
 GameObject:
   m_ObjectHideFlags: 0
@@ -1849,7 +1890,7 @@ GameObject:
   - component: {fileID: 1742031101}
   - component: {fileID: 1742031102}
   - component: {fileID: 1742031103}
-  - component: {fileID: 1742031108}
+  - component: {fileID: 1742031109}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -1877,7 +1918,7 @@ CapsuleCollider:
   m_Enabled: 1
   serializedVersion: 2
   m_Radius: 0.5
-  m_Height: 1
+  m_Height: 1.04
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
 --- !u!23 &1684974500
@@ -1889,7 +1930,7 @@ MeshRenderer:
   m_GameObject: {fileID: 1684974498}
   m_Enabled: 1
   m_CastShadows: 1
-  m_ReceiveShadows: 1
+  m_ReceiveShadows: 0
   m_DynamicOccludee: 1
   m_StaticShadowCaster: 0
   m_MotionVectors: 1
@@ -1905,7 +1946,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 82f1bd19f9b24098afff7c34d962dceb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -1946,7 +1987,7 @@ Transform:
   m_GameObject: {fileID: 1684974498}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.37, z: -12.11}
+  m_LocalPosition: {x: 0, y: 6.23, z: 6.63}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2024,12 +2065,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   productionInterval: 3
   cornPerSpawn: 1
+  upgradeLevels:
+  - cost: 10
+    productionInterval: 2
+    cornPerSpawn: 1
+  - cost: 25
+    productionInterval: 1.5
+    cornPerSpawn: 1
+  - cost: 50
+    productionInterval: 1
+    cornPerSpawn: 2
+  cornPrefab: {fileID: 100000, guid: d3b03474a73f48d2a56a32fa439be25e, type: 3}
   pileAnchor: {fileID: 864350879}
   pileRoot: {fileID: 1742031201}
   spawnHeight: 1.4
   spawnArea: {x: 2, y: 1.5}
   initialDownSpeed: 1.2
-  kernelScale: {x: 0.3, y: 0.8, z: 0.3}
   pickupRadius: 2.5
   pickupInterval: 0.08
 --- !u!114 &1742031105
@@ -2052,7 +2103,7 @@ MonoBehaviour:
   eggsPerCorn: 1
   eggSpawnInterval: 0.5
   eggSpawnPoint: {fileID: 1742031203}
-  eggScale: {x: 0.3, y: 0.3, z: 0.3}
+  eggPrefab: {fileID: 100000, guid: c4df10924d7a4d9db75818788d184774, type: 3}
 --- !u!114 &1742031106
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2073,7 +2124,7 @@ MonoBehaviour:
   eggsPerCorn: 1
   eggSpawnInterval: 0.5
   eggSpawnPoint: {fileID: 1742031203}
-  eggScale: {x: 0.3, y: 0.3, z: 0.3}
+  eggPrefab: {fileID: 100000, guid: c4df10924d7a4d9db75818788d184774, type: 3}
 --- !u!114 &1742031107
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2094,8 +2145,8 @@ MonoBehaviour:
   eggsPerCorn: 1
   eggSpawnInterval: 0.5
   eggSpawnPoint: {fileID: 1742031203}
-  eggScale: {x: 0.3, y: 0.3, z: 0.3}
---- !u!114 &1742031108
+  eggPrefab: {fileID: 100000, guid: c4df10924d7a4d9db75818788d184774, type: 3}
+--- !u!114 &1742031109
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2104,9 +2155,52 @@ MonoBehaviour:
   m_GameObject: {fileID: 1684974498}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e9d3b7a1c5f2486d90b4e8a2f7c1d5b9, type: 3}
+  m_Script: {fileID: 11500000, guid: b537cb0939c073a4da7328c9a5f84460, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  stackPoint: {fileID: 0}
+  cornPrefab: {fileID: 100000, guid: d3b03474a73f48d2a56a32fa439be25e, type: 3}
+  eggPrefab: {fileID: 100000, guid: c4df10924d7a4d9db75818788d184774, type: 3}
+  eggPackPrefab: {fileID: 100000, guid: 74667a2c24a141db8f0331c07618a493, type: 3}
+  moneyPrefab: {fileID: 100000, guid: a353f7b8c0744861b236106575c6d5b7, type: 3}
+  stackGap: 0.02
+  minSpacing: 0.06
+  maxSpacing: 0.35
+  fallbackStackOffset: {x: 0, y: 0.55, z: -0.65}
+  layTallItemsFlat: 1
+  lyingRotation: {x: 0, y: 0, z: 90}
+--- !u!114 &1742031110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1893435910}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d2b9f4a1c8e46d5b3a0e6c9f2d8b1a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  upgradeTarget: {fileID: 1742031104}
+  zoneCenter: {fileID: 864350879}
+  radius: 2.5
+  depositInterval: 0.08
+--- !u!114 &1742031111
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 372858370}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7d2b9f4a1c8e46d5b3a0e6c9f2d8b1a5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  upgradeTarget: {fileID: 372858375}
+  zoneCenter: {fileID: 372858374}
+  radius: 2.5
+  depositInterval: 0.08
 --- !u!1 &1742031200
 GameObject:
   m_ObjectHideFlags: 0
@@ -2429,7 +2523,8 @@ Transform:
   m_LocalPosition: {x: -0.46, y: 0.41, z: -28.08}
   m_LocalScale: {x: 9.34, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1786094024}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1786094022
@@ -2447,6 +2542,53 @@ MonoBehaviour:
   pricePerPack: 12
   sellRadius: 2.5
   sellInterval: 0.1
+  buyerRequestMin: 1
+  buyerRequestMax: 3
+  maxQueue: 3
+  buyerArriveInterval: 8
+  logEvents: 1
+  buyerPrefab: {fileID: 100000, guid: 8b2d6f4a9c1e3b7d5f0a2c8e6b4d1f93, type: 3}
+  buyerWaitPoint: {fileID: 844313365}
+  buyerSpawnDistance: 9
+  buyerSpawnSideOffset: 0
+  queueSideOffset: 0
+  queueSpacing: 1.2
+  serveDistance: 0.6
+  moneyPrefab: {fileID: 100000, guid: a353f7b8c0744861b236106575c6d5b7, type: 3}
+  moneySpawnPoint: {fileID: 1786094024}
+  moneyScatterRadius: 0.12
+  moneyTossVelocity: {x: 0.15, y: 1.2, z: 0}
+--- !u!1 &1786094023
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1786094024}
+  m_Layer: 0
+  m_Name: MoneySpawnPoint
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1786094024
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1786094023}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.42, y: 0.6, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1786094021}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1810712200
 GameObject:
   m_ObjectHideFlags: 0
@@ -2573,6 +2715,7 @@ GameObject:
   - component: {fileID: 1893435912}
   - component: {fileID: 1893435911}
   - component: {fileID: 1742031104}
+  - component: {fileID: 1742031110}
   m_Layer: 0
   m_Name: Spawner jagung
   m_TagString: Untagged
@@ -2918,3 +3061,4 @@ SceneRoots:
   - {fileID: 1893435914}
   - {fileID: 1742031201}
   - {fileID: 1742031203}
+  - {fileID: 844313365}

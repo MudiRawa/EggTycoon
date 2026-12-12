@@ -12,6 +12,8 @@ public class ConveyorBelt : MonoBehaviour
     [SerializeField] private Vector3 localDirection = Vector3.forward;
     [SerializeField] private float speed = 1.5f;
     [SerializeField] private float acceleration = 12f;
+    [Tooltip("Redaman putaran agar benda tidak berputar di tempat di atas sabuk.")]
+    [SerializeField] private float angularDamping = 15f;
 
     private Vector3 BeltVelocity => transform.TransformDirection(localDirection.normalized) * speed;
 
@@ -30,6 +32,12 @@ public class ConveyorBelt : MonoBehaviour
         Vector3 targetVelocity = velocity - alongBelt + beltVelocity;
 
         body.linearVelocity = Vector3.MoveTowards(velocity, targetVelocity, acceleration * Time.fixedDeltaTime);
+
+        // Gesekan sabuk sering mengubah dorongan maju menjadi putaran sehingga
+        // telur berputar di tempat tanpa berpindah. Redam putarannya tiap step
+        // supaya dorongan sabuk benar-benar membuat benda bergerak maju.
+        body.angularVelocity = Vector3.MoveTowards(
+            body.angularVelocity, Vector3.zero, angularDamping * Time.fixedDeltaTime);
     }
 
     /// <summary>Hanya benda yang bersentuhan dari sisi atas sabuk yang ikut terbawa.</summary>

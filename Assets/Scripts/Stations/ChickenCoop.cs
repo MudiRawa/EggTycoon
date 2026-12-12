@@ -19,7 +19,9 @@ public class ChickenCoop : MonoBehaviour
     [SerializeField] private float eggsPerCorn = 1f;
     [SerializeField] private float eggSpawnInterval = 0.5f;
     [SerializeField] private Transform eggSpawnPoint;
-    [SerializeField] private Vector3 eggScale = new(0.12f, 0.16f, 0.12f);
+
+    [Header("Prefab")]
+    [SerializeField] private GameObject eggPrefab;
 
     private static float _nextEggSpawnTime;
 
@@ -94,7 +96,13 @@ public class ChickenCoop : MonoBehaviour
 
     private void SpawnEgg()
     {
-        GameObject egg = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+        if (eggPrefab == null)
+        {
+            Debug.LogWarning("ChickenCoop: eggPrefab belum diisi.", this);
+            return;
+        }
+
+        GameObject egg = Instantiate(eggPrefab);
         egg.name = "Egg";
 
         Vector3 spawnPosition = eggSpawnPoint != null
@@ -103,27 +111,34 @@ public class ChickenCoop : MonoBehaviour
 
         egg.transform.position = spawnPosition + Random.insideUnitSphere * 0.08f;
         egg.transform.rotation = Random.rotation;
-        egg.transform.localScale = eggScale;
 
         if (eggSpawnPoint != null)
             egg.transform.SetParent(eggSpawnPoint, true);
 
-        Rigidbody rb = egg.AddComponent<Rigidbody>();
+        Rigidbody rb = egg.GetComponent<Rigidbody>();
+        if (rb == null) rb = egg.AddComponent<Rigidbody>();
         rb.mass = 0.05f;
         rb.linearDamping = 0.1f;
         rb.angularDamping = 1.5f;
         rb.linearVelocity = new Vector3(Random.Range(-0.1f, 0.1f), 0.2f, Random.Range(-0.1f, 0.1f));
 
-        MeshRenderer meshRenderer = egg.GetComponent<MeshRenderer>();
-        MaterialPropertyBlock block = new();
-        block.SetColor("_BaseColor", new Color(0.97f, 0.95f, 0.88f));
-        block.SetColor("_Color", new Color(0.97f, 0.95f, 0.88f));
-        meshRenderer.SetPropertyBlock(block);
+        EnsureCollider(egg);
 
         _eggs.Add(egg);
 
-        Egg eggPickup = egg.AddComponent<Egg>();
+        Egg eggPickup = egg.GetComponent<Egg>();
+        if (eggPickup == null) eggPickup = egg.AddComponent<Egg>();
         eggPickup.SetSource(this);
+    }
+
+    private static void EnsureCollider(GameObject target)
+    {
+        if (target.GetComponentInChildren<Collider>() != null) return;
+
+        CapsuleCollider collider = target.AddComponent<CapsuleCollider>();
+        collider.radius = 0.5f;
+        collider.height = 2f;
+        collider.direction = 1;
     }
 
     /// <summary>Dipanggil telur saat sudah diambil pemain agar daftar telur tetap akurat.</summary>

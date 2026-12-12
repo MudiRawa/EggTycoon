@@ -79,7 +79,15 @@ Aturan:
 - Upgrade: kecepatan kemasan, kapasitas.
 
 ### 4.4 Titik Jual (Sell Point)
-- Pemain membawa paket ke titik jual → uang (12 uang/paket, **harga statis**).
+- Pembeli datang dan mengantre (maksimal 3 orang). Setiap pembeli punya pesanan acak 1–3 kemasan.
+- Pemain menyerahkan kemasan dari gendongan ke pembeli paling depan. Pembeli baru membayar
+  setelah pesanannya terpenuhi, lalu pergi dan pembeli berikutnya dilayani.
+- Pembayaran: 12 uang per kemasan (**harga statis**), muncul sebagai uang fisik di sisi meja.
+- Pembeli tampil sebagai NPC kotak (placeholder seperti karakter pemain) yang datang
+  dari belakang antrean, berbaris di titik tunggu, lalu pergi setelah membayar.
+- Tanpa pembeli, kemasan tidak terjual (tetap di gendongan pemain).
+- Sementara UI belum ada, kejadian pembeli (datang, menerima kemasan, membayar, pergi)
+  ditampilkan lewat debug log.
 - Upgrade: harga jual.
 
 ### 4.5 Papan Upgrade (Upgrade Board)
