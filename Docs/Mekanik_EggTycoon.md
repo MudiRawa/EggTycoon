@@ -57,10 +57,10 @@ Aturan:
 ## 4. Stasiun Produksi
 
 ### 4.1 Kebun Jagung (Corn Field)
-- Jagung tumbuh otomatis sampai tumpukan penuh (kapasitas 20).
-- Pemain memanen (mengambil) jagung sesuai kapasitas gendong.
-- Tumpukan penuh → pertumbuhan berhenti.
-- Upgrade: kecepatan tumbuh, kapasitas tumpukan, jumlah plot.
+- Jagung dijatuhkan dengan **fisika** dan menumpuk tidak beraturan di tray (gaya Township).
+- Sementara ini **tanpa batas jumlah tumpukan** (limit menyusul nanti).
+- Pemain memanen (mengambil) jagung sesuai kapasitas gendong, bertahap per butir.
+- Upgrade: kecepatan tumbuh, jumlah jagung per jatuh, jumlah plot.
 
 ### 4.2 Kandang Ayam (Chicken Coop)
 - Punya **tempat makan** (feeder), kapasitas awal 20.
@@ -172,9 +172,11 @@ Rumus:
 
 ## 9. Kamera & Kontrol
 
+- **Target platform: mobile (HP), layar portrait (vertikal).**
 - **Third person dengan sudut tetap** mengikuti pemain (rasa isometrik). Opsi: kamera
   orthographic untuk look isometrik murni.
-- Gerak: WASD / stick.
+- Gerak desktop: WASD / panah / left stick.
+- Gerak mobile: **floating joystick** (sentuh & geser di mana saja). Mouse drag dipakai saat testing di editor.
 - Ambil & taruh otomatis saat dalam jangkauan (tanpa tombol).
 - Karakter sementara: **cube simetris** (mis. 1×1×1) sebagai placeholder, bukan balok panjang.
 

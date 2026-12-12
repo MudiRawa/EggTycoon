@@ -3,7 +3,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Gerak karakter third person dengan kamera sudut tetap (rasa isometrik).
-/// Input: WASD / panah (keyboard) atau left stick (gamepad).
+/// Desktop: WASD / panah / left stick. Mobile: sentuh & geser di mana saja (floating joystick).
 /// Gerakan relatif terhadap arah kamera, di bidang XZ.
 /// </summary>
 [RequireComponent(typeof(Rigidbody))]
@@ -14,9 +14,19 @@ public class PlayerController : MonoBehaviour
     [SerializeField] private float acceleration = 30f;
     [SerializeField] private float rotationSpeed = 12f;
 
+    [Header("Kontrol Sentuh")]
+    [SerializeField] private float touchRadius = 120f;
+    [SerializeField] private float touchDeadzone = 0.15f;
+    [SerializeField] private bool showTouchIndicator = true;
+
+    private static Texture2D _circleTexture;
+
     private Rigidbody _rb;
     private Camera _camera;
     private Vector2 _moveInput;
+    private Vector2 _touchStart;
+    private Vector2 _touchCurrent;
+    private bool _touchActive;
 
     private void Awake()
     {
@@ -51,8 +61,11 @@ public class PlayerController : MonoBehaviour
         }
     }
 
-    private static Vector2 ReadMoveInput()
+    private Vector2 ReadMoveInput()
     {
+        Vector2 touch = ReadTouchInput();
+        if (touch.sqrMagnitude > 0.0001f) return touch;
+
         Vector2 input = Vector2.zero;
 
         Keyboard keyboard = Keyboard.current;
@@ -75,6 +88,35 @@ public class PlayerController : MonoBehaviour
         return Vector2.ClampMagnitude(input, 1f);
     }
 
+    /// <summary>
+    /// Floating joystick: titik sentuh pertama jadi pusat, arah geser jadi input.
+    /// Mouse drag dipakai saat testing di editor.
+    /// </summary>
+    private Vector2 ReadTouchInput()
+    {
+        Vector2 pointer;
+        if (Touchscreen.current != null && Touchscreen.current.primaryTouch.press.isPressed)
+            pointer = Touchscreen.current.primaryTouch.position.ReadValue();
+        else if (Mouse.current != null && Mouse.current.leftButton.isPressed)
+            pointer = Mouse.current.position.ReadValue();
+        else
+        {
+            _touchActive = false;
+            return Vector2.zero;
+        }
+
+        if (!_touchActive)
+        {
+            _touchActive = true;
+            _touchStart = pointer;
+        }
+        _touchCurrent = pointer;
+
+        Vector2 delta = (_touchCurrent - _touchStart) / Mathf.Max(1f, touchRadius);
+        if (delta.magnitude < touchDeadzone) return Vector2.zero;
+        return Vector2.ClampMagnitude(delta, 1f);
+    }
+
     private Vector3 CameraRelativeDirection(Vector2 input)
     {
         if (_camera == null) _camera = Camera.main;
@@ -89,5 +131,56 @@ public class PlayerController : MonoBehaviour
 
         Vector3 direction = forward * input.y + right * input.x;
         return Vector3.ClampMagnitude(direction, 1f);
+    }
+
+    private void OnGUI()
+    {
+        if (!showTouchIndicator || !_touchActive) return;
+
+        Texture2D circle = CircleTexture;
+        float guiStartY = Screen.height - _touchStart.y;
+        float guiCurrentY = Screen.height - _touchCurrent.y;
+
+        GUI.color = new Color(1f, 1f, 1f, 0.8f);
+        GUI.DrawTexture(new Rect(
+            _touchStart.x - touchRadius,
+            guiStartY - touchRadius,
+            touchRadius * 2f,
+            touchRadius * 2f), circle);
+
+        GUI.color = new Color(1f, 1f, 1f, 1f);
+        GUI.DrawTexture(new Rect(
+            _touchCurrent.x - touchRadius * 0.5f,
+            guiCurrentY - touchRadius * 0.5f,
+            touchRadius,
+            touchRadius), circle);
+
+        GUI.color = Color.white;
+    }
+
+    private static Texture2D CircleTexture
+    {
+        get
+        {
+            if (_circleTexture != null) return _circleTexture;
+
+            const int size = 64;
+            _circleTexture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            float radius = size * 0.5f;
+            Vector2 center = new(radius, radius);
+
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float distance = Vector2.Distance(new Vector2(x, y), center);
+                    float alpha = Mathf.Clamp01(radius - distance) * 0.35f;
+                    _circleTexture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
+                }
+            }
+
+            _circleTexture.Apply();
+            return _circleTexture;
+        }
     }
 }
