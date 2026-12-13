@@ -163,10 +163,7 @@ public class SellPoint : MonoBehaviour
     /// </summary>
     private void TryServeCurrentBuyer()
     {
-        if (_buyers.Count == 0) return;
-
-        Buyer front = _buyers[0];
-        if (front.Npc != null && !IsNpcAtSlot(front.Npc, 0)) return;
+        if (!HasBuyerWaiting) return;
 
         CarrySystem carry = CarrySystem.Instance;
         if (carry == null || carry.CurrentType != ResourceType.EggPack || carry.Count <= 0) return;
@@ -178,6 +175,36 @@ public class SellPoint : MonoBehaviour
 
         if (carry.Remove(1) <= 0) return;
 
+        DeliverPackToFrontBuyer();
+    }
+
+    /// <summary>Pembeli paling depan sudah tiba di posisi antrean dan siap dilayani.</summary>
+    public bool HasBuyerWaiting
+    {
+        get
+        {
+            if (_buyers.Count == 0) return false;
+
+            Buyer front = _buyers[0];
+            return front.Npc == null || IsNpcAtSlot(front.Npc, 0);
+        }
+    }
+
+    /// <summary>
+    /// Menerima satu kemasan telur dari karyawan NPC dan memberikannya ke
+    /// pembeli paling depan. Mengembalikan true jika kemasan diterima.
+    /// </summary>
+    public bool TryReceivePack()
+    {
+        if (!HasBuyerWaiting) return false;
+
+        DeliverPackToFrontBuyer();
+        return true;
+    }
+
+    private void DeliverPackToFrontBuyer()
+    {
+        Buyer front = _buyers[0];
         front.Received++;
         Log($"Pembeli #{front.Id} menerima kemasan {front.Received}/{front.Requested}.");
 

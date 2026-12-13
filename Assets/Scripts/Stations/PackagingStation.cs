@@ -46,6 +46,22 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
     public int NextUpgradeCost => CanUpgrade ? upgradeLevels[_upgradeLevel].cost : 0;
     public float PackDuration => packDuration;
 
+    /// <summary>Ada paket telur yang siap diambil dari buffer hasil.</summary>
+    public bool HasPacks => _packs > 0;
+
+    /// <summary>
+    /// Mengambil satu paket dari buffer hasil. Dipakai karyawan NPC.
+    /// Mengembalikan true jika ada paket yang diambil.
+    /// </summary>
+    public bool TryTakePack()
+    {
+        if (_packs <= 0) return false;
+
+        _packs--;
+        DespawnPackVisual();
+        return true;
+    }
+
     private void Update()
     {
         TryDepositEggs();
