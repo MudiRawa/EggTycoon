@@ -24,6 +24,11 @@ public class StationUpgradeVisual : MonoBehaviour
     [SerializeField] private float squeezeAmount = 0.12f;
     [SerializeField] private float squeezeDuration = 0.15f;
 
+    [Header("Upgrade VFX")]
+    [SerializeField] private ParticleSystem upgradeVFX;
+    [SerializeField] private Transform vfxSpawnPoint;
+    [SerializeField] private Vector3 vfxRotation = Vector3.zero;
+
     private Vector3[] _originalScales;
     private int _currentLevelIndex;
     private bool _isAnimating;
@@ -91,6 +96,9 @@ public class StationUpgradeVisual : MonoBehaviour
         if (_isAnimating)
             return false;
 
+        if (_originalScales == null)
+            return false;
+
         int newIndex = newLevel - 1;
 
         if (newIndex < 0 || newIndex >= levelModels.Length)
@@ -156,6 +164,9 @@ public class StationUpgradeVisual : MonoBehaviour
 
         newModel.transform.localScale = Vector3.zero;
         newModel.SetActive(true);
+
+        // Mainkan VFX ketika model baru muncul.
+        PlayUpgradeVFX();
 
         // =========================
         // 3. GROW MODEL BARU
@@ -247,5 +258,35 @@ public class StationUpgradeVisual : MonoBehaviour
             newModel.transform.localScale = newScale;
 
         _isAnimating = false;
+    }
+
+    // =========================
+    // UPGRADE VFX
+    // =========================
+
+    private void PlayUpgradeVFX()
+    {
+        if (upgradeVFX == null)
+            return;
+
+        Vector3 spawnPosition = vfxSpawnPoint != null
+            ? vfxSpawnPoint.position
+            : visualRoot.position;
+
+        Quaternion rotation = Quaternion.Euler(vfxRotation);
+
+        ParticleSystem vfx = Instantiate(
+            upgradeVFX,
+            spawnPosition,
+            rotation
+        );
+
+        vfx.Play();
+
+        float duration =
+            vfx.main.duration +
+            vfx.main.startLifetime.constantMax;
+
+        Destroy(vfx.gameObject, duration);
     }
 }
