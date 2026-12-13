@@ -83,7 +83,13 @@ public class CornField : MonoBehaviour, IUpgradeable
         if (_pickupTimer < pickupInterval) return;
 
         _pickupTimer = 0f;
-        if (carry.Add(ResourceType.Corn, 1) <= 0) return;
+        GameObject kernel = _kernels[_kernels.Count - 1];
+
+        // Ambil posisi asli jagung sebelum dihancurkan.
+        Vector3 sourcePosition = kernel.transform.position;
+
+        if (carry.Add(ResourceType.Corn, 1, sourcePosition) <= 0)
+            return;
 
         DestroyKernel(_kernels.Count - 1);
     }

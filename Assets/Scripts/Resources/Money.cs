@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 /// <summary>
@@ -33,13 +34,21 @@ public class Money : MonoBehaviour
 
         CarrySystem carry = CarrySystem.Instance;
         if (carry == null || carry.IsFull) return;
-        if (Vector3.Distance(transform.position, carry.transform.position) > pickupRadius) return;
+
+        if (Vector3.Distance(transform.position, carry.transform.position) > pickupRadius)
+            return;
 
         _pickupTimer += Time.deltaTime;
         if (_pickupTimer < pickupInterval) return;
+
         _pickupTimer = 0f;
 
-        if (carry.Add(ResourceType.Money, 1) <= 0) return;
+        // Ambil posisi uang sebelum objek dihancurkan.
+        Vector3 sourcePosition = transform.position;
+
+        if (carry.Add(ResourceType.Money, 1, sourcePosition) <= 0)
+            return;
+
         Destroy(gameObject);
     }
 }

@@ -1,10 +1,8 @@
+
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Menampilkan item yang sedang digendong sebagai tumpukan di belakang karakter.
-/// Setiap jenis resource memakai prefab visualnya sendiri agar mudah diganti.
-/// </summary>
 public class CarryVisual : MonoBehaviour
 {
     [Header("References")]
@@ -22,12 +20,19 @@ public class CarryVisual : MonoBehaviour
     [SerializeField] private float maxSpacing = 0.35f;
     [SerializeField] private Vector3 fallbackStackOffset = new(0f, 0.55f, -0.65f);
 
-    [Header("Orientasi")]
-    [SerializeField] private bool layTallItemsFlat = true;
-    [SerializeField] private Vector3 lyingRotation = new(0f, 0f, 90f);
+    [Header("Rotasi Per Resource")]
+    [SerializeField] private Vector3 cornRotation = Vector3.zero;
+    [SerializeField] private Vector3 eggRotation = Vector3.zero;
+    [SerializeField] private Vector3 eggPackRotation = Vector3.zero;
+    [SerializeField] private Vector3 moneyRotation = Vector3.zero;
+
+    [Header("Flying Animation")]
+    [SerializeField] private float flyDuration = 0.35f;
+    [SerializeField] private float flyHeight = 0.5f;
 
     private CarrySystem _carry;
     private readonly List<GameObject> _visuals = new();
+
     private ResourceType _visualType = ResourceType.None;
     private float _spacing = 0.1f;
 
@@ -41,60 +46,53 @@ public class CarryVisual : MonoBehaviour
             return;
         }
 
-        _carry.Changed += UpdateVisual;
-        UpdateVisual();
+        _carry.ItemAdded += OnItemAdded;
+        _carry.Changed += OnCarryChanged;
+
+        _visualType = _carry.CurrentType;
+
+        for (int i = 0; i < _carry.Count; i++)
+        {
+            CreateStaticVisual(i);
+        }
     }
 
     private void OnDestroy()
     {
-        if (_carry != null)
-            _carry.Changed -= UpdateVisual;
-    }
-
-    private void UpdateVisual()
-    {
         if (_carry == null) return;
 
+        _carry.ItemAdded -= OnItemAdded;
+        _carry.Changed -= OnCarryChanged;
+    }
+
+    private void OnItemAdded(ResourceType type, Vector3 sourcePosition)
+    {
+        if (type != _visualType)
+        {
+            ClearVisuals();
+            _visualType = type;
+        }
+
+        CreateFlyingVisual(_visuals.Count, sourcePosition);
+    }
+
+    private void OnCarryChanged()
+    {
         if (_carry.CurrentType != _visualType)
         {
             ClearVisuals();
             _visualType = _carry.CurrentType;
         }
 
-        // Kurangi visual jika jumlah barang berkurang.
         while (_visuals.Count > _carry.Count)
         {
             int lastIndex = _visuals.Count - 1;
-            Destroy(_visuals[lastIndex]);
+
+            if (_visuals[lastIndex] != null)
+                Destroy(_visuals[lastIndex]);
+
             _visuals.RemoveAt(lastIndex);
         }
-
-        // Tambahkan visual jika jumlah barang bertambah.
-        while (_visuals.Count < _carry.Count)
-        {
-            if (!CreateVisual(_visuals.Count)) break;
-        }
-    }
-
-    private bool CreateVisual(int index)
-    {
-        GameObject prefab = PrefabFor(_visualType);
-        if (prefab == null) return false;
-
-        Transform parent = stackPoint != null ? stackPoint : transform;
-        GameObject visual = Instantiate(prefab, parent, false);
-        visual.name = $"{_visualType}Visual_{index}";
-        StripGameplay(visual);
-        LayFlatIfTall(visual);
-
-        if (index == 0)
-            _spacing = MeasureSpacing(visual);
-
-        Vector3 baseOffset = stackPoint != null ? Vector3.zero : fallbackStackOffset;
-        visual.transform.localPosition = baseOffset + Vector3.up * (index * _spacing);
-
-        _visuals.Add(visual);
-        return true;
     }
 
     private GameObject PrefabFor(ResourceType type)
@@ -109,55 +107,174 @@ public class CarryVisual : MonoBehaviour
         };
     }
 
-    /// <summary>
-    /// Item yang berdiri (lebih tinggi daripada lebar) dibuat tidur agar tumpukan
-    /// tidak menjulang ke atas dan terlihat lebih rapi.
-    /// </summary>
-    private void LayFlatIfTall(GameObject visual)
+    // Mengambil rotasi sesuai jenis resource.
+    private Vector3 RotationFor(ResourceType type)
     {
-        if (!layTallItemsFlat) return;
-
-        Bounds bounds = MeasureBounds(visual);
-        if (bounds.size.y <= Mathf.Max(bounds.size.x, bounds.size.z)) return;
-
-        visual.transform.localRotation *= Quaternion.Euler(lyingRotation);
+        return type switch
+        {
+            ResourceType.Corn => cornRotation,
+            ResourceType.Egg => eggRotation,
+            ResourceType.EggPack => eggPackRotation,
+            ResourceType.Money => moneyRotation,
+            _ => Vector3.zero
+        };
     }
 
-    /// <summary>Jarak tumpukan mengikuti tinggi prefab setelah orientasi, dibatasi agar tetap rapi.</summary>
+    private Quaternion StackRotation =>
+        Quaternion.Euler(RotationFor(_visualType));
+
+    private Transform StackParent =>
+        stackPoint != null ? stackPoint : transform;
+
+    private Vector3 BaseOffset =>
+        stackPoint != null ? Vector3.zero : fallbackStackOffset;
+
+    private Vector3 StackPosition(int index)
+    {
+        return StackParent.TransformPoint(
+            BaseOffset + Vector3.up * (index * _spacing)
+        );
+    }
+
+    private void CreateFlyingVisual(int index, Vector3 sourcePosition)
+    {
+        GameObject prefab = PrefabFor(_visualType);
+        if (prefab == null) return;
+
+        GameObject visual = Instantiate(
+            prefab,
+            sourcePosition,
+            StackParent.rotation * StackRotation
+        );
+
+        visual.name = $"{_visualType}Visual_{index}";
+
+        StripGameplay(visual);
+
+        if (_visuals.Count == 0)
+            _spacing = MeasureSpacing(visual);
+
+        _visuals.Add(visual);
+
+        StartCoroutine(FlyToStack(visual, index));
+    }
+
+    private IEnumerator FlyToStack(GameObject visual, int index)
+    {
+        Vector3 startPosition = visual.transform.position;
+        float timer = 0f;
+
+        while (timer < flyDuration)
+        {
+            if (visual == null) yield break;
+
+            timer += Time.deltaTime;
+
+            float t = Mathf.Clamp01(timer / flyDuration);
+            float smoothT = Mathf.SmoothStep(0f, 1f, t);
+
+            // Target selalu mengikuti posisi player.
+            Vector3 targetPosition = StackPosition(index);
+
+            Vector3 position = Vector3.Lerp(
+                startPosition,
+                targetPosition,
+                smoothT
+            );
+
+            // Gerakan melengkung saat terbang.
+            position += Vector3.up *
+                (Mathf.Sin(t * Mathf.PI) * flyHeight);
+
+            visual.transform.position = position;
+
+            // Rotasi mengikuti pengaturan resource.
+            visual.transform.rotation =
+                StackParent.rotation * StackRotation;
+
+            yield return null;
+        }
+
+        if (visual == null) yield break;
+
+        // Tempelkan ke punggung player.
+        visual.transform.SetParent(StackParent, false);
+
+        visual.transform.localPosition =
+            BaseOffset + Vector3.up * (index * _spacing);
+
+        visual.transform.localRotation = StackRotation;
+    }
+
+    private void CreateStaticVisual(int index)
+    {
+        GameObject prefab = PrefabFor(_visualType);
+        if (prefab == null) return;
+
+        GameObject visual = Instantiate(
+            prefab,
+            StackParent,
+            false
+        );
+
+        visual.name = $"{_visualType}Visual_{index}";
+
+        StripGameplay(visual);
+
+        if (index == 0)
+            _spacing = MeasureSpacing(visual);
+
+        visual.transform.localPosition =
+            BaseOffset + Vector3.up * (index * _spacing);
+
+        visual.transform.localRotation = StackRotation;
+
+        _visuals.Add(visual);
+    }
+
     private float MeasureSpacing(GameObject visual)
     {
         Bounds bounds = MeasureBounds(visual);
-        if (bounds.size == Vector3.zero) return minSpacing;
 
-        return Mathf.Clamp(bounds.size.y + stackGap, minSpacing, maxSpacing);
+        if (bounds.size == Vector3.zero)
+            return minSpacing;
+
+        return Mathf.Clamp(
+            bounds.size.y + stackGap,
+            minSpacing,
+            maxSpacing
+        );
     }
 
     private static Bounds MeasureBounds(GameObject visual)
     {
-        Renderer[] renderers = visual.GetComponentsInChildren<Renderer>();
-        if (renderers.Length == 0) return new Bounds(visual.transform.position, Vector3.zero);
+        Renderer[] renderers =
+            visual.GetComponentsInChildren<Renderer>();
+
+        if (renderers.Length == 0)
+            return new Bounds(visual.transform.position, Vector3.zero);
 
         Bounds bounds = renderers[0].bounds;
+
         for (int i = 1; i < renderers.Length; i++)
             bounds.Encapsulate(renderers[i].bounds);
 
         return bounds;
     }
 
-    /// <summary>Visual gendongan tidak boleh ikut fisika atau logika pengambilan.</summary>
     private static void StripGameplay(GameObject visual)
     {
-        foreach (Collider collider in visual.GetComponentsInChildren<Collider>())
+        foreach (Collider col in visual.GetComponentsInChildren<Collider>())
         {
-            collider.enabled = false;
-            Destroy(collider);
+            col.enabled = false;
+            Destroy(col);
         }
 
-        foreach (Rigidbody body in visual.GetComponentsInChildren<Rigidbody>())
+        foreach (Rigidbody rb in visual.GetComponentsInChildren<Rigidbody>())
         {
-            body.isKinematic = true;
-            body.detectCollisions = false;
-            Destroy(body);
+            rb.isKinematic = true;
+            rb.detectCollisions = false;
+            Destroy(rb);
         }
 
         foreach (Egg egg in visual.GetComponentsInChildren<Egg>())
@@ -170,7 +287,11 @@ public class CarryVisual : MonoBehaviour
     private void ClearVisuals()
     {
         foreach (GameObject visual in _visuals)
-            Destroy(visual);
+        {
+            if (visual != null)
+                Destroy(visual);
+        }
+
         _visuals.Clear();
     }
 }

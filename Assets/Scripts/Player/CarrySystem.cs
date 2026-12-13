@@ -1,9 +1,7 @@
+
 using System;
 using UnityEngine;
 
-/// <summary>
-/// Gendongan pemain: kapasitas terbatas dan hanya boleh berisi satu jenis item.
-/// </summary>
 public class CarrySystem : MonoBehaviour
 {
     [SerializeField] private int capacity = 10;
@@ -19,6 +17,7 @@ public class CarrySystem : MonoBehaviour
     public int FreeSpace => Mathf.Max(0, capacity - Count);
 
     public event Action Changed;
+    public event Action<ResourceType, Vector3> ItemAdded;
 
     private void Awake()
     {
@@ -30,11 +29,14 @@ public class CarrySystem : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    /// <summary>
-    /// Menambah item ke gendongan jika jenisnya cocok dan masih ada ruang.
-    /// Mengembalikan jumlah item yang benar-benar diterima.
-    /// </summary>
+    // Add biasa: barang dianggap berasal dari posisi player.
     public int Add(ResourceType type, int amount)
+    {
+        return Add(type, amount, transform.position);
+    }
+
+    // Add dengan posisi asal barang.
+    public int Add(ResourceType type, int amount, Vector3 sourcePosition)
     {
         if (amount <= 0 || type == ResourceType.None) return 0;
         if (Count > 0 && CurrentType != type) return 0;
@@ -44,13 +46,17 @@ public class CarrySystem : MonoBehaviour
 
         CurrentType = type;
         Count += accepted;
+
+        // Beritahu CarryVisual untuk membuat animasi.
+        for (int i = 0; i < accepted; i++)
+        {
+            ItemAdded?.Invoke(type, sourcePosition);
+        }
+
         Changed?.Invoke();
         return accepted;
     }
 
-    /// <summary>
-    /// Mengambil item dari gendongan. Mengembalikan jumlah yang diambil.
-    /// </summary>
     public int Remove(int amount)
     {
         if (amount <= 0) return 0;

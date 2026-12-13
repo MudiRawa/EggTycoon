@@ -1,3 +1,4 @@
+
 using UnityEngine;
 
 /// <summary>
@@ -17,8 +18,8 @@ public class Egg : MonoBehaviour
     private float _lastConveyorContactTime = float.NegativeInfinity;
     private float _pickupTimer;
 
-    /// <summary>Benar selama telur masih bersentuhan dengan ban berjalan.</summary>
-    public bool OnConveyor => Time.time - _lastConveyorContactTime < conveyorGraceTime;
+    public bool OnConveyor =>
+        Time.time - _lastConveyorContactTime < conveyorGraceTime;
 
     public void SetSource(ChickenCoop coop)
     {
@@ -37,15 +38,25 @@ public class Egg : MonoBehaviour
 
         CarrySystem carry = CarrySystem.Instance;
         if (carry == null || carry.IsFull) return;
-        if (Vector3.Distance(transform.position, carry.transform.position) > pickupRadius) return;
+
+        if (Vector3.Distance(transform.position, carry.transform.position) > pickupRadius)
+            return;
 
         _pickupTimer += Time.deltaTime;
         if (_pickupTimer < pickupInterval) return;
+
         _pickupTimer = 0f;
 
-        if (carry.Add(ResourceType.Egg, 1) <= 0) return;
+        // Simpan posisi telur sebelum objek dihancurkan.
+        Vector3 sourcePosition = transform.position;
 
-        if (_coop != null) _coop.NotifyEggRemoved(gameObject);
+        // Tambahkan telur ke gendongan sekaligus kirim posisi awal animasi.
+        if (carry.Add(ResourceType.Egg, 1, sourcePosition) <= 0)
+            return;
+
+        if (_coop != null)
+            _coop.NotifyEggRemoved(gameObject);
+
         Destroy(gameObject);
     }
 }
