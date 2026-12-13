@@ -2,17 +2,19 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 public class PackagingStation : MonoBehaviour, IUpgradeable
 {
     [Header("Kemasan")]
-    [SerializeField] private int eggsPerPack = 3;
+    [SerializeField] private int eggsPerPack = 4;
     [SerializeField] private float packDuration = 6f;
     [SerializeField] private int inputCapacity = 15;
     [SerializeField] private int outputCapacity = 15;
 
     [Header("Progress UI")]
     [SerializeField] private Slider progressSlider;
+    [SerializeField] private TMP_Text eggCounterText;
     [SerializeField] private Camera targetCamera;
 
     [Header("Upgrade")]
@@ -87,6 +89,12 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
             progressSlider.value = 0f;
             progressSlider.gameObject.SetActive(false);
         }
+
+        if (eggCounterText != null)
+        {
+            eggCounterText.gameObject.SetActive(true);
+            eggCounterText.text = $"0/{eggsPerPack}";
+        }
     }
 
     private void Update()
@@ -101,51 +109,76 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
 
     private void UpdateProgressUI()
     {
-        if (progressSlider == null)
-            return;
-
         bool isProducing =
             _eggs >= eggsPerPack &&
             _packs < outputCapacity;
 
-        progressSlider.gameObject.SetActive(isProducing);
-
-        if (!isProducing)
+        // TEXT: muncul selama telur belum mencukupi.
+        if (eggCounterText != null)
         {
-            progressSlider.value = 0f;
-            return;
+            bool showCounter = !isProducing;
+
+            eggCounterText.gameObject.SetActive(showCounter);
+
+            if (showCounter)
+            {
+                eggCounterText.text = $"{_eggs}/{eggsPerPack}";
+            }
         }
 
-        progressSlider.value =
-            Mathf.Clamp01(_packTimer / Mathf.Max(0.01f, packDuration));
+        // SLIDER: muncul ketika telur sudah mencukupi.
+        if (progressSlider != null)
+        {
+            progressSlider.gameObject.SetActive(isProducing);
+
+            if (!isProducing)
+            {
+                progressSlider.value = 0f;
+                return;
+            }
+
+            progressSlider.value =
+                Mathf.Clamp01(_packTimer / Mathf.Max(0.01f, packDuration));
+        }
     }
 
     private void UpdateBillboard()
     {
-        if (progressSlider == null || !progressSlider.gameObject.activeSelf)
-            return;
-
         if (targetCamera == null)
             targetCamera = Camera.main;
 
         if (targetCamera == null)
             return;
 
-        Transform sliderTransform = progressSlider.transform;
+        // Kedua UI selalu menghadap kamera.
+        if (eggCounterText != null &&
+            eggCounterText.gameObject.activeInHierarchy)
+        {
+            FaceCamera(eggCounterText.transform);
+        }
 
+        if (progressSlider != null &&
+            progressSlider.gameObject.activeInHierarchy)
+        {
+            FaceCamera(progressSlider.transform);
+        }
+    }
+
+    private void FaceCamera(Transform uiTransform)
+    {
         Vector3 direction =
-            sliderTransform.position - targetCamera.transform.position;
+            uiTransform.position - targetCamera.transform.position;
 
         if (direction.sqrMagnitude > 0.001f)
         {
-            sliderTransform.rotation =
-                Quaternion.LookRotation(direction);
+            uiTransform.rotation = Quaternion.LookRotation(direction);
         }
     }
 
     public bool TryTakePack()
     {
-        if (_packs <= 0) return false;
+        if (_packs <= 0)
+            return false;
 
         _packs--;
         DespawnPackVisual();
