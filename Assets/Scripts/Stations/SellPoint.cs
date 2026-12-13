@@ -161,21 +161,53 @@ public class SellPoint : MonoBehaviour
     /// Pemain menyerahkan kemasan yang digendong ke pembeli paling depan.
     /// Penyerahan bertahap mengikuti interval supaya terlihat seperti transaksi.
     /// </summary>
+    private bool _deliveryInProgress;
+
     private void TryServeCurrentBuyer()
     {
         if (!HasBuyerWaiting) return;
+        if (_deliveryInProgress) return;
 
         CarrySystem carry = CarrySystem.Instance;
-        if (carry == null || carry.CurrentType != ResourceType.EggPack || carry.Count <= 0) return;
-        if (!InRange(carry.transform.position)) return;
+
+        if (carry == null ||
+            carry.CurrentType != ResourceType.EggPack ||
+            carry.Count <= 0)
+            return;
+
+        if (!InRange(carry.transform.position))
+            return;
 
         _sellTimer += Time.deltaTime;
+
         if (_sellTimer < sellInterval) return;
+
+        CarryVisual carryVisual = carry.GetComponent<CarryVisual>();
+
+        if (carryVisual == null)
+        {
+            Debug.LogWarning("SellPoint: CarryVisual tidak ditemukan.");
+            return;
+        }
+
+        // Ambil posisi pembeli paling depan sebagai tujuan animasi.
+        Buyer front = _buyers[0];
+
+        Transform target = front.Npc != null
+            ? front.Npc.transform
+            : transform;
+
         _sellTimer = 0f;
+        _deliveryInProgress = true;
 
-        if (carry.Remove(1) <= 0) return;
+        bool started = carryVisual.TrySendOneToStation(target, () =>
+        {
+            DeliverPackToFrontBuyer();
+            _deliveryInProgress = false;
+        });
 
-        DeliverPackToFrontBuyer();
+        if (!started)
+            _deliveryInProgress = false;
     }
 
     /// <summary>Pembeli paling depan sudah tiba di posisi antrean dan siap dilayani.</summary>

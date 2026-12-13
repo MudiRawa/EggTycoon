@@ -27,13 +27,17 @@ public class CarryVisual : MonoBehaviour
     [SerializeField] private Vector3 eggPackRotation = Vector3.zero;
     [SerializeField] private Vector3 moneyRotation = Vector3.zero;
 
-    [Header("Flying Animation")]
+    [Header("Incoming Animation")]
     [SerializeField] private float flyDuration = 0.35f;
     [SerializeField] private float flyHeight = 0.5f;
 
     [Header("Outgoing Animation")]
-    [SerializeField] private float sendDuration = 0.35f;
-    [SerializeField] private float sendHeight = 0.4f;
+    [SerializeField] private float sendDuration = 0.15f;
+    [SerializeField] private float sendHeight = 0.25f;
+
+    [Header("Upgrade Animation")]
+    [SerializeField] private float upgradeFlyDuration = 0.18f;
+    [SerializeField] private float upgradeFlyHeight = 1.2f;
 
     private CarrySystem _carry;
     private readonly List<GameObject> _visuals = new();
@@ -141,6 +145,7 @@ public class CarryVisual : MonoBehaviour
         );
     }
 
+    // Membuat visual resource yang terbang menuju punggung Player.
     private void CreateFlyingVisual(int index, Vector3 sourcePosition)
     {
         GameObject prefab = PrefabFor(_visualType);
@@ -167,15 +172,16 @@ public class CarryVisual : MonoBehaviour
     private IEnumerator FlyToStack(GameObject visual, int index)
     {
         Vector3 startPosition = visual.transform.position;
+        float duration = Mathf.Max(0.01f, flyDuration);
         float timer = 0f;
 
-        while (timer < flyDuration)
+        while (timer < duration)
         {
             if (visual == null) yield break;
 
             timer += Time.deltaTime;
 
-            float t = Mathf.Clamp01(timer / flyDuration);
+            float t = Mathf.Clamp01(timer / duration);
             float smoothT = Mathf.SmoothStep(0f, 1f, t);
 
             Vector3 targetPosition = StackPosition(index);
@@ -206,6 +212,7 @@ public class CarryVisual : MonoBehaviour
         visual.transform.localRotation = StackRotation;
     }
 
+    // Membuat visual resource yang sudah ada di inventory.
     private void CreateStaticVisual(int index)
     {
         GameObject prefab = PrefabFor(_visualType);
@@ -232,7 +239,7 @@ public class CarryVisual : MonoBehaviour
         _visuals.Add(visual);
     }
 
-    // Dipanggil station untuk mengirim satu barang dari punggung player.
+    // Mengirim satu barang dari punggung Player ke station atau pembeli.
     public bool TrySendOneToStation(Transform target, Action onDelivered)
     {
         if (_isSending) return false;
@@ -248,7 +255,12 @@ public class CarryVisual : MonoBehaviour
         _visuals.RemoveAt(lastIndex);
         _isSending = true;
 
-        StartCoroutine(SendVisualToStation(visual, target, onDelivered));
+        // Lepas dari parent agar tidak mengikuti Player.
+        visual.transform.SetParent(null, true);
+
+        StartCoroutine(
+            SendVisualToStation(visual, target, onDelivered)
+        );
 
         return true;
     }
@@ -259,9 +271,10 @@ public class CarryVisual : MonoBehaviour
         Action onDelivered)
     {
         Vector3 startPosition = visual.transform.position;
+        float duration = Mathf.Max(0.01f, sendDuration);
         float timer = 0f;
 
-        while (timer < sendDuration)
+        while (timer < duration)
         {
             if (visual == null)
             {
@@ -271,7 +284,7 @@ public class CarryVisual : MonoBehaviour
 
             timer += Time.deltaTime;
 
-            float t = Mathf.Clamp01(timer / sendDuration);
+            float t = Mathf.Clamp01(timer / duration);
             float smoothT = Mathf.SmoothStep(0f, 1f, t);
 
             Vector3 targetPosition = target != null
@@ -295,14 +308,94 @@ public class CarryVisual : MonoBehaviour
         if (visual != null)
             Destroy(visual);
 
-        // Inventory baru berkurang setelah animasi selesai.
+        // Inventory berkurang setelah animasi selesai.
         if (_carry != null && _carry.Remove(1) > 0)
         {
             onDelivered?.Invoke();
         }
         else
         {
-            Debug.LogWarning("Pengiriman gagal: inventory tidak berhasil dikurangi.");
+            Debug.LogWarning(
+                "Pengiriman gagal: inventory tidak berhasil dikurangi."
+            );
+        }
+
+        _isSending = false;
+    }
+
+    // Mengirim uang lurus ke atas saat melakukan upgrade.
+    public bool TrySendOneStraightUp(Action onDelivered)
+    {
+        if (_isSending) return false;
+        if (_carry == null || _carry.Count <= 0) return false;
+        if (_visualType != ResourceType.Money) return false;
+        if (_visuals.Count <= 0) return false;
+
+        int lastIndex = _visuals.Count - 1;
+        GameObject visual = _visuals[lastIndex];
+
+        if (visual == null) return false;
+
+        _visuals.RemoveAt(lastIndex);
+        _isSending = true;
+
+        // Lepas dari parent stack, posisi dunia tetap sama.
+        visual.transform.SetParent(null, true);
+
+        StartCoroutine(
+            SendVisualStraightUp(visual, onDelivered)
+        );
+
+        return true;
+    }
+
+    private IEnumerator SendVisualStraightUp(
+        GameObject visual,
+        Action onDelivered)
+    {
+        Vector3 startPosition = visual.transform.position;
+
+        Vector3 targetPosition =
+            startPosition + Vector3.up * upgradeFlyHeight;
+
+        float duration = Mathf.Max(0.01f, upgradeFlyDuration);
+        float timer = 0f;
+
+        while (timer < duration)
+        {
+            if (visual == null)
+            {
+                _isSending = false;
+                yield break;
+            }
+
+            timer += Time.deltaTime;
+
+            float t = Mathf.Clamp01(timer / duration);
+            float smoothT = Mathf.SmoothStep(0f, 1f, t);
+
+            visual.transform.position = Vector3.Lerp(
+                startPosition,
+                targetPosition,
+                smoothT
+            );
+
+            yield return null;
+        }
+
+        if (visual != null)
+            Destroy(visual);
+
+        // Uang berkurang setelah animasi selesai.
+        if (_carry != null && _carry.Remove(1) > 0)
+        {
+            onDelivered?.Invoke();
+        }
+        else
+        {
+            Debug.LogWarning(
+                "Upgrade gagal: inventory tidak berhasil dikurangi."
+            );
         }
 
         _isSending = false;

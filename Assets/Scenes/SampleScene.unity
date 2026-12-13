@@ -1139,6 +1139,7 @@ MonoBehaviour:
   interactRadius: 2.5
   depositInterval: 0.08
   pickupInterval: 0.08
+  eggDepositPoint: {fileID: 372858374}
   packVisualRoot: {fileID: 968076146}
   packPrefab: {fileID: 100000, guid: 74667a2c24a141db8f0331c07618a493, type: 3}
 --- !u!213 &381383951
@@ -3617,7 +3618,7 @@ Transform:
   m_GameObject: {fileID: 1257308055}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 13.15, y: 5.08, z: 10.0405}
+  m_LocalPosition: {x: 13.15, y: 4.74, z: 10.0405}
   m_LocalScale: {x: 1, y: 1, z: 24.259907}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -5107,8 +5108,10 @@ MonoBehaviour:
   moneyRotation: {x: 0, y: 0, z: 0}
   flyDuration: 0.35
   flyHeight: 0.5
-  sendDuration: 0.35
-  sendHeight: 0.4
+  sendDuration: 0.05
+  sendHeight: 0.25
+  upgradeFlyDuration: 0.1
+  upgradeFlyHeight: 5
 --- !u!114 &1742031110
 MonoBehaviour:
   m_ObjectHideFlags: 0
