@@ -236,11 +236,27 @@ public class SellPoint : MonoBehaviour
 
     private void DeliverPackToFrontBuyer()
     {
+        if (_buyers.Count == 0)
+            return;
+
         Buyer front = _buyers[0];
+
         front.Received++;
+
+        // Feedback ketika pelanggan menerima paket.
+        if (front.Npc != null)
+        {
+            ItemReceiveFeedback feedback =
+                front.Npc.GetComponentInChildren<ItemReceiveFeedback>();
+
+            if (feedback != null)
+                feedback.PlayFeedback();
+        }
+
         Log($"Pembeli #{front.Id} menerima kemasan {front.Received}/{front.Requested}.");
 
-        if (front.IsSatisfied) CompleteCurrentBuyer();
+        if (front.IsSatisfied)
+            CompleteCurrentBuyer();
     }
 
     /// <summary>Pembeli membayar, pergi, dan pembeli berikutnya maju.</summary>

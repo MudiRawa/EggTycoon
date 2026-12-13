@@ -1,6 +1,7 @@
 
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class PackagingStation : MonoBehaviour, IUpgradeable
 {
@@ -10,6 +11,10 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
     [SerializeField] private int inputCapacity = 15;
     [SerializeField] private int outputCapacity = 15;
 
+    [Header("Progress UI")]
+    [SerializeField] private Slider progressSlider;
+    [SerializeField] private Camera targetCamera;
+
     [Header("Upgrade")]
     [SerializeField]
     private PackagingUpgradeLevel[] upgradeLevels =
@@ -18,6 +23,12 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
         new PackagingUpgradeLevel { cost = 35, packDuration = 3f },
         new PackagingUpgradeLevel { cost = 70, packDuration = 2f },
     };
+
+    [Header("Upgrade Visual")]
+    [SerializeField] private StationUpgradeVisual upgradeVisual;
+
+    [Header("Receive Feedback")]
+    [SerializeField] private ItemReceiveFeedback receiveFeedback;
 
     [Header("Interaksi")]
     [SerializeField] private float interactRadius = 2.5f;
@@ -58,10 +69,80 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
 
     public bool HasPacks => _packs > 0;
 
-    /// <summary>
-    /// Mengambil satu paket dari buffer hasil.
-    /// Digunakan oleh karyawan NPC.
-    /// </summary>
+    private void Awake()
+    {
+        if (upgradeVisual == null)
+            upgradeVisual = GetComponent<StationUpgradeVisual>();
+
+        if (receiveFeedback == null)
+            receiveFeedback = GetComponent<ItemReceiveFeedback>();
+
+        if (targetCamera == null)
+            targetCamera = Camera.main;
+
+        if (progressSlider != null)
+        {
+            progressSlider.minValue = 0f;
+            progressSlider.maxValue = 1f;
+            progressSlider.value = 0f;
+            progressSlider.gameObject.SetActive(false);
+        }
+    }
+
+    private void Update()
+    {
+        TryDepositEggs();
+        ProducePacks();
+        TryGivePacksToPlayer();
+
+        UpdateProgressUI();
+        UpdateBillboard();
+    }
+
+    private void UpdateProgressUI()
+    {
+        if (progressSlider == null)
+            return;
+
+        bool isProducing =
+            _eggs >= eggsPerPack &&
+            _packs < outputCapacity;
+
+        progressSlider.gameObject.SetActive(isProducing);
+
+        if (!isProducing)
+        {
+            progressSlider.value = 0f;
+            return;
+        }
+
+        progressSlider.value =
+            Mathf.Clamp01(_packTimer / Mathf.Max(0.01f, packDuration));
+    }
+
+    private void UpdateBillboard()
+    {
+        if (progressSlider == null || !progressSlider.gameObject.activeSelf)
+            return;
+
+        if (targetCamera == null)
+            targetCamera = Camera.main;
+
+        if (targetCamera == null)
+            return;
+
+        Transform sliderTransform = progressSlider.transform;
+
+        Vector3 direction =
+            sliderTransform.position - targetCamera.transform.position;
+
+        if (direction.sqrMagnitude > 0.001f)
+        {
+            sliderTransform.rotation =
+                Quaternion.LookRotation(direction);
+        }
+    }
+
     public bool TryTakePack()
     {
         if (_packs <= 0) return false;
@@ -72,14 +153,6 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
         return true;
     }
 
-    private void Update()
-    {
-        TryDepositEggs();
-        ProducePacks();
-        TryGivePacksToPlayer();
-    }
-
-    /// <summary>Telur terbang satu per satu dari player ke station.</summary>
     private void TryDepositEggs()
     {
         if (_eggs >= inputCapacity) return;
@@ -121,6 +194,10 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
         bool started = carryVisual.TrySendOneToStation(target, () =>
         {
             _eggs++;
+
+            if (receiveFeedback != null)
+                receiveFeedback.PlayFeedback();
+
             _depositInProgress = false;
         });
 
@@ -130,7 +207,6 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
         }
     }
 
-    /// <summary>3 telur diubah menjadi 1 paket.</summary>
     private void ProducePacks()
     {
         if (_eggs < eggsPerPack || _packs >= outputCapacity)
@@ -149,7 +225,6 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
         SpawnPackVisual();
     }
 
-    /// <summary>Paket diambil player secara otomatis saat berada di dekat station.</summary>
     private void TryGivePacksToPlayer()
     {
         if (_packs <= 0) return;
@@ -253,6 +328,26 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
         packDuration = Mathf.Max(0.25f, level.packDuration);
 
         _upgradeLevel++;
+
+        if (upgradeVisual != null)
+        {
+            bool animationStarted = upgradeVisual.PlayUpgrade(Level);
+
+            if (!animationStarted)
+            {
+                Debug.LogWarning(
+                    $"PackagingStation: Animasi upgrade Level {Level} gagal dimulai.",
+                    this
+                );
+            }
+        }
+        else
+        {
+            Debug.LogWarning(
+                "PackagingStation: StationUpgradeVisual belum dipasang.",
+                this
+            );
+        }
     }
 
     [System.Serializable]

@@ -13,6 +13,9 @@ public class ChickenCoop : MonoBehaviour
     [Header("Titik Deposit Jagung")]
     [SerializeField] private Transform cornDepositPoint;
 
+    [Header("Receive Feedback")]
+    [SerializeField] private ItemReceiveFeedback receiveFeedback;
+
     [Header("Produksi Telur")]
     [SerializeField] private float secondsPerCorn = 3f;
     [SerializeField] private float eggsPerCorn = 1f;
@@ -39,6 +42,12 @@ public class ChickenCoop : MonoBehaviour
     public int Feed => _feed;
     public int FeedCapacity => feedCapacity;
     public int EggCount => _eggs.Count;
+
+    private void Awake()
+    {
+        if (receiveFeedback == null)
+            receiveFeedback = GetComponentInChildren<ItemReceiveFeedback>();
+    }
 
     private void Update()
     {
@@ -86,6 +95,9 @@ public class ChickenCoop : MonoBehaviour
         {
             _feed++;
             SpawnFeedVisual();
+
+            if (receiveFeedback != null)
+                receiveFeedback.PlayFeedback();
 
             _depositInProgress = false;
         });
