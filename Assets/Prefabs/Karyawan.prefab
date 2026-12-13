@@ -103,7 +103,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9f4b2d7e6a1c48f0b3d5e8a2c7f19b64, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveSpeed: 2.5
+  moveSpeed: 10
   turnSpeed: 10
   arriveDistance: 0.08
   groundRayHeight: 5

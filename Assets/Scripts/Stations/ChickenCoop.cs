@@ -1,4 +1,5 @@
 
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -25,6 +26,11 @@ public class ChickenCoop : MonoBehaviour
     [Header("Prefab")]
     [SerializeField] private GameObject eggPrefab;
 
+    [Header("Egg Pop Animation")]
+    [SerializeField] private float popDuration = 0.25f;
+    [SerializeField] private float popOvershoot = 1.2f;
+    [SerializeField] private float popSqueeze = 0.1f;
+
     private static float _nextEggSpawnTime;
 
     private readonly List<GameObject> _eggs = new();
@@ -44,14 +50,9 @@ public class ChickenCoop : MonoBehaviour
     public int EggCount => _eggs.Count;
     public int FreeFeedSpace => Mathf.Max(0, feedCapacity - _feed);
 
-    /// <summary>Titik tempat jagung diletakkan (untuk ujung conveyor).</summary>
     public Transform DepositPoint =>
         cornDepositPoint != null ? cornDepositPoint : transform;
 
-    /// <summary>
-    /// Menambah pakan tanpa lewat player (mis. dari conveyor).
-    /// Mengembalikan jumlah pakan yang benar-benar diterima.
-    /// </summary>
     public int AddFeed(int amount)
     {
         if (amount <= 0) return 0;
@@ -104,7 +105,10 @@ public class ChickenCoop : MonoBehaviour
 
         if (carryVisual == null)
         {
-            Debug.LogWarning("ChickenCoop: CarryVisual tidak ditemukan pada Player.", this);
+            Debug.LogWarning(
+                "ChickenCoop: CarryVisual tidak ditemukan pada Player.",
+                this
+            );
             return;
         }
 
@@ -127,9 +131,7 @@ public class ChickenCoop : MonoBehaviour
         });
 
         if (!started)
-        {
             _depositInProgress = false;
-        }
     }
 
     private void ProduceEggs()
@@ -214,6 +216,69 @@ public class ChickenCoop : MonoBehaviour
             eggPickup = egg.AddComponent<Egg>();
 
         eggPickup.SetSource(this);
+
+        // Mainkan animasi pop.
+        Vector3 originalScale = egg.transform.localScale;
+
+        StartCoroutine(PlayEggPop(egg.transform, originalScale));
+    }
+
+    private IEnumerator PlayEggPop(Transform target, Vector3 originalScale)
+    {
+        if (target == null) yield break;
+
+        float duration = Mathf.Max(0.01f, popDuration);
+        float timer = 0f;
+
+        Vector3 smallScale = originalScale * 0.01f;
+        Vector3 bigScale = originalScale * popOvershoot;
+
+        target.localScale = smallScale;
+
+        // Pop.
+        while (timer < duration * 0.7f)
+        {
+            if (target == null) yield break;
+
+            timer += Time.deltaTime;
+
+            float t = Mathf.Clamp01(timer / (duration * 0.7f));
+            float eased = 1f - Mathf.Pow(1f - t, 3f);
+
+            target.localScale = Vector3.Lerp(
+                smallScale,
+                bigScale,
+                eased
+            );
+
+            yield return null;
+        }
+
+        // Squeeze.
+        timer = 0f;
+
+        while (timer < duration * 0.3f)
+        {
+            if (target == null) yield break;
+
+            timer += Time.deltaTime;
+
+            float t = Mathf.Clamp01(timer / (duration * 0.3f));
+            float squeeze = Mathf.Sin(t * Mathf.PI);
+
+            Vector3 scale = originalScale;
+
+            scale.x *= 1f - squeeze * popSqueeze;
+            scale.y *= 1f + squeeze * popSqueeze;
+            scale.z *= 1f - squeeze * popSqueeze;
+
+            target.localScale = scale;
+
+            yield return null;
+        }
+
+        if (target != null)
+            target.localScale = originalScale;
     }
 
     private static void EnsureCollider(GameObject target)

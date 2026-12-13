@@ -193,6 +193,7 @@ public class SellPoint : MonoBehaviour
         return npc;
     }
 
+
     private void UpdateQueuePositions()
     {
         for (int i = 0; i < _buyers.Count; i++)
@@ -202,9 +203,14 @@ public class SellPoint : MonoBehaviour
             if (npc == null || npc.IsLeaving)
                 continue;
 
+            // Hanya pembeli paling depan yang boleh menampilkan bubble.
+            npc.SetAsFrontBuyer(i == 0);
+
+            // Atur posisi antrean.
             npc.MoveTo(QueueSlotPosition(i));
         }
     }
+
 
     // ---------------------------------------------------------
     // PELAYANAN PEMBELI

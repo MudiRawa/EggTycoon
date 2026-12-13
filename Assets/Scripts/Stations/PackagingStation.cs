@@ -1,4 +1,5 @@
 
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
@@ -44,6 +45,11 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
     [SerializeField] private Transform packVisualRoot;
     [SerializeField] private GameObject packPrefab;
 
+    [Header("Pack Pop Animation")]
+    [SerializeField] private float popDuration = 0.3f;
+    [SerializeField] private float popOvershoot = 1.2f;
+    [SerializeField] private float popSqueeze = 0.1f;
+
     private readonly List<GameObject> _packVisuals = new();
 
     private int _eggs;
@@ -68,7 +74,6 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
         CanUpgrade ? upgradeLevels[_upgradeLevel].cost : 0;
 
     public float PackDuration => packDuration;
-
     public bool HasPacks => _packs > 0;
 
     private void Awake()
@@ -113,7 +118,6 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
             _eggs >= eggsPerPack &&
             _packs < outputCapacity;
 
-        // TEXT: muncul selama telur belum mencukupi.
         if (eggCounterText != null)
         {
             bool showCounter = !isProducing;
@@ -121,12 +125,9 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
             eggCounterText.gameObject.SetActive(showCounter);
 
             if (showCounter)
-            {
                 eggCounterText.text = $"{_eggs}/{eggsPerPack}";
-            }
         }
 
-        // SLIDER: muncul ketika telur sudah mencukupi.
         if (progressSlider != null)
         {
             progressSlider.gameObject.SetActive(isProducing);
@@ -150,7 +151,6 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
         if (targetCamera == null)
             return;
 
-        // Kedua UI selalu menghadap kamera.
         if (eggCounterText != null &&
             eggCounterText.gameObject.activeInHierarchy)
         {
@@ -170,9 +170,7 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
             uiTransform.position - targetCamera.transform.position;
 
         if (direction.sqrMagnitude > 0.001f)
-        {
             uiTransform.rotation = Quaternion.LookRotation(direction);
-        }
     }
 
     public bool TryTakePack()
@@ -235,9 +233,7 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
         });
 
         if (!started)
-        {
             _depositInProgress = false;
-        }
     }
 
     private void ProducePacks()
@@ -340,6 +336,69 @@ public class PackagingStation : MonoBehaviour, IUpgradeable
         pack.transform.localScale = Vector3.one * 0.8f;
 
         _packVisuals.Add(pack);
+
+        // Mainkan animasi pop.
+        Vector3 originalScale = pack.transform.localScale;
+
+        StartCoroutine(PlayPackPop(pack.transform, originalScale));
+    }
+
+    private IEnumerator PlayPackPop(Transform target, Vector3 originalScale)
+    {
+        if (target == null) yield break;
+
+        float duration = Mathf.Max(0.01f, popDuration);
+        float timer = 0f;
+
+        Vector3 smallScale = originalScale * 0.01f;
+        Vector3 bigScale = originalScale * popOvershoot;
+
+        target.localScale = smallScale;
+
+        // Pop.
+        while (timer < duration * 0.7f)
+        {
+            if (target == null) yield break;
+
+            timer += Time.deltaTime;
+
+            float t = Mathf.Clamp01(timer / (duration * 0.7f));
+            float eased = 1f - Mathf.Pow(1f - t, 3f);
+
+            target.localScale = Vector3.Lerp(
+                smallScale,
+                bigScale,
+                eased
+            );
+
+            yield return null;
+        }
+
+        // Squeeze.
+        timer = 0f;
+
+        while (timer < duration * 0.3f)
+        {
+            if (target == null) yield break;
+
+            timer += Time.deltaTime;
+
+            float t = Mathf.Clamp01(timer / (duration * 0.3f));
+            float squeeze = Mathf.Sin(t * Mathf.PI);
+
+            Vector3 scale = originalScale;
+
+            scale.x *= 1f - squeeze * popSqueeze;
+            scale.y *= 1f + squeeze * popSqueeze;
+            scale.z *= 1f - squeeze * popSqueeze;
+
+            target.localScale = scale;
+
+            yield return null;
+        }
+
+        if (target != null)
+            target.localScale = originalScale;
     }
 
     private void DespawnPackVisual()

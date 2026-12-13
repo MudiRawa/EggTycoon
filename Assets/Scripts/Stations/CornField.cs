@@ -1,11 +1,8 @@
 
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Kebun jagung: menjatuhkan biji jagung dengan fisika sehingga menumpuk tidak beraturan
-/// di atas tray, lalu pemain mengambilnya otomatis saat berada dalam jangkauan.
-/// </summary>
 public class CornField : MonoBehaviour, IUpgradeable
 {
     [Header("Produksi")]
@@ -34,8 +31,12 @@ public class CornField : MonoBehaviour, IUpgradeable
     [SerializeField] private Vector2 spawnArea = new(2f, 1.5f);
     [SerializeField] private float initialDownSpeed = 1.2f;
 
+    [Header("Spawn Pop Animation")]
+    [SerializeField] private float popDuration = 0.25f;
+    [SerializeField] private float popOvershoot = 1.2f;
+    [SerializeField] private float popSqueeze = 0.1f;
+
     [Header("Pengambilan")]
-    [Tooltip("Izinkan player mengambil jagung dari tumpukan. Dimatikan otomatis saat conveyor sudah dibeli.")]
     [SerializeField] private bool playerPickupEnabled = true;
     [SerializeField] private float pickupRadius = 2.5f;
     [SerializeField] private float pickupInterval = 0.08f;
@@ -63,10 +64,9 @@ public class CornField : MonoBehaviour, IUpgradeable
     public float ProductionInterval => productionInterval;
     public int CornPerSpawn => cornPerSpawn;
 
-    /// <summary>Titik tumpukan jagung (ujung awal conveyor).</summary>
-    public Transform PileAnchor => pileAnchor != null ? pileAnchor : transform;
+    public Transform PileAnchor =>
+        pileAnchor != null ? pileAnchor : transform;
 
-    /// <summary>Apakah player masih boleh memungut jagung dari tumpukan.</summary>
     public bool PlayerPickupEnabled
     {
         get => playerPickupEnabled;
@@ -142,10 +142,7 @@ public class CornField : MonoBehaviour, IUpgradeable
     {
         if (cornPrefab == null)
         {
-            Debug.LogWarning(
-                "CornField: cornPrefab belum diisi.",
-                this
-            );
+            Debug.LogWarning("CornField: cornPrefab belum diisi.", this);
             return;
         }
 
@@ -153,11 +150,7 @@ public class CornField : MonoBehaviour, IUpgradeable
             ? pileRoot
             : transform;
 
-        GameObject kernel = Instantiate(
-            cornPrefab,
-            parent,
-            false
-        );
+        GameObject kernel = Instantiate(cornPrefab, parent, false);
 
         kernel.name = "CornKernel";
 
@@ -191,6 +184,68 @@ public class CornField : MonoBehaviour, IUpgradeable
         EnsureCollider(kernel);
 
         _kernels.Add(kernel);
+
+        // Mainkan animasi pop.
+        Vector3 originalScale = kernel.transform.localScale;
+        StartCoroutine(PlayPopAnimation(kernel.transform, originalScale));
+    }
+
+    private IEnumerator PlayPopAnimation(Transform target, Vector3 originalScale)
+    {
+        if (target == null) yield break;
+
+        float duration = Mathf.Max(0.01f, popDuration);
+        float timer = 0f;
+
+        Vector3 smallScale = originalScale * 0.01f;
+        Vector3 bigScale = originalScale * popOvershoot;
+
+        target.localScale = smallScale;
+
+        // Membesar.
+        while (timer < duration * 0.7f)
+        {
+            if (target == null) yield break;
+
+            timer += Time.deltaTime;
+
+            float t = Mathf.Clamp01(timer / (duration * 0.7f));
+            float eased = 1f - Mathf.Pow(1f - t, 3f);
+
+            target.localScale = Vector3.Lerp(
+                smallScale,
+                bigScale,
+                eased
+            );
+
+            yield return null;
+        }
+
+        // Squeeze.
+        timer = 0f;
+
+        while (timer < duration * 0.3f)
+        {
+            if (target == null) yield break;
+
+            timer += Time.deltaTime;
+
+            float t = Mathf.Clamp01(timer / (duration * 0.3f));
+            float squeeze = Mathf.Sin(t * Mathf.PI);
+
+            Vector3 scale = originalScale;
+
+            scale.x *= 1f - squeeze * popSqueeze;
+            scale.y *= 1f + squeeze * popSqueeze;
+            scale.z *= 1f - squeeze * popSqueeze;
+
+            target.localScale = scale;
+
+            yield return null;
+        }
+
+        if (target != null)
+            target.localScale = originalScale;
     }
 
     private static void EnsureCollider(GameObject target)
@@ -198,20 +253,13 @@ public class CornField : MonoBehaviour, IUpgradeable
         if (target.GetComponentInChildren<Collider>() != null)
             return;
 
-        CapsuleCollider collider =
-            target.AddComponent<CapsuleCollider>();
+        CapsuleCollider collider = target.AddComponent<CapsuleCollider>();
 
         collider.radius = 0.5f;
         collider.height = 2f;
         collider.direction = 1;
     }
 
-    /// <summary>
-    /// Mengambil satu biji jagung dari tumpukan (mis. untuk conveyor).
-    /// Biji yang diambil tetap ada sebagai GameObject dan dilepas dari daftar,
-    /// jadi pemanggil bertanggung jawab menghancurkannya.
-    /// Mengembalikan null bila tumpukan kosong.
-    /// </summary>
     public GameObject TakeKernel()
     {
         for (int i = _kernels.Count - 1; i >= 0; i--)
@@ -219,7 +267,8 @@ public class CornField : MonoBehaviour, IUpgradeable
             GameObject kernel = _kernels[i];
             _kernels.RemoveAt(i);
 
-            if (kernel != null) return kernel;
+            if (kernel != null)
+                return kernel;
         }
 
         return null;
@@ -231,35 +280,20 @@ public class CornField : MonoBehaviour, IUpgradeable
         _kernels.RemoveAt(index);
     }
 
-    /// <summary>
-    /// Menerapkan parameter produksi dan memainkan animasi
-    /// visual ketika upgrade berhasil.
-    /// </summary>
     public void ApplyUpgrade()
     {
         if (!CanUpgrade) return;
 
         CornUpgradeLevel level = upgradeLevels[_upgradeLevel];
 
-        // Perbarui produksi jagung.
-        productionInterval = Mathf.Max(
-            0.1f,
-            level.productionInterval
-        );
+        productionInterval = Mathf.Max(0.1f, level.productionInterval);
+        cornPerSpawn = Mathf.Max(1, level.cornPerSpawn);
 
-        cornPerSpawn = Mathf.Max(
-            1,
-            level.cornPerSpawn
-        );
-
-        // Naikkan level terlebih dahulu.
         _upgradeLevel++;
 
-        // Mainkan animasi model sesuai level baru.
         if (upgradeVisual != null)
         {
-            bool animationStarted =
-                upgradeVisual.PlayUpgrade(Level);
+            bool animationStarted = upgradeVisual.PlayUpgrade(Level);
 
             if (!animationStarted)
             {

@@ -4184,6 +4184,9 @@ MonoBehaviour:
   eggDepositPoint: {fileID: 372858374}
   packVisualRoot: {fileID: 968076146}
   packPrefab: {fileID: 100000, guid: 74667a2c24a141db8f0331c07618a493, type: 3}
+  popDuration: 0.3
+  popOvershoot: 1.2
+  popSqueeze: 0.1
 --- !u!213 &381383951
 Sprite:
   m_ObjectHideFlags: 0
@@ -18732,6 +18735,9 @@ MonoBehaviour:
   spawnHeight: 1.4
   spawnArea: {x: 2, y: 1.5}
   initialDownSpeed: 1.2
+  popDuration: 0.25
+  popOvershoot: 1.2
+  popSqueeze: 0.1
   playerPickupEnabled: 1
   pickupRadius: 2.5
   pickupInterval: 0.08
@@ -19538,11 +19544,11 @@ MonoBehaviour:
   sellRadius: 2.5
   sellInterval: 0.1
   buyerRequestMin: 1
-  buyerRequestMax: 3
+  buyerRequestMax: 1
   maxQueue: 3
   buyerArriveInterval: 8
   logEvents: 1
-  buyerPrefab: {fileID: 100000, guid: 8b2d6f4a9c1e3b7d5f0a2c8e6b4d1f93, type: 3}
+  buyerPrefab: {fileID: 471135776968447998, guid: 295786b120e86f149931316e09b5b6ae, type: 3}
   buyerWaitPoint: {fileID: 844313365}
   buyerSpawnDistance: 9
   buyerSpawnSideOffset: 0
