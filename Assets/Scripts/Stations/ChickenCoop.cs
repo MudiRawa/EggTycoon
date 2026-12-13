@@ -42,6 +42,30 @@ public class ChickenCoop : MonoBehaviour
     public int Feed => _feed;
     public int FeedCapacity => feedCapacity;
     public int EggCount => _eggs.Count;
+    public int FreeFeedSpace => Mathf.Max(0, feedCapacity - _feed);
+
+    /// <summary>Titik tempat jagung diletakkan (untuk ujung conveyor).</summary>
+    public Transform DepositPoint =>
+        cornDepositPoint != null ? cornDepositPoint : transform;
+
+    /// <summary>
+    /// Menambah pakan tanpa lewat player (mis. dari conveyor).
+    /// Mengembalikan jumlah pakan yang benar-benar diterima.
+    /// </summary>
+    public int AddFeed(int amount)
+    {
+        if (amount <= 0) return 0;
+
+        int accepted = Mathf.Min(amount, FreeFeedSpace);
+
+        for (int i = 0; i < accepted; i++)
+        {
+            _feed++;
+            SpawnFeedVisual();
+        }
+
+        return accepted;
+    }
 
     private void Awake()
     {

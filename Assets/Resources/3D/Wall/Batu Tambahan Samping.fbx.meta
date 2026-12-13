@@ -3,7 +3,12 @@ guid: 3fcaedec3ba67a943b12f976a971e237
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tembok 2
+    second: {fileID: 2100000, guid: ac26dcee5eb9c5d4c991389b67d15f40, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -3,7 +3,32 @@ guid: 2f0b9a794988b934f8600c445beab422
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Kaca
+    second: {fileID: 2100000, guid: ac26dcee5eb9c5d4c991389b67d15f40, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Kayu
+    second: {fileID: 2100000, guid: ac26dcee5eb9c5d4c991389b67d15f40, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Tembok 2
+    second: {fileID: 2100000, guid: ac26dcee5eb9c5d4c991389b67d15f40, type: 2}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Wall_Base_color
+    second: {fileID: 2800000, guid: b9dffb616b2d91a4296bbea4bf70f48c, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Wall_Normal_OpenGL
+    second: {fileID: 2800000, guid: df0a64aad9ec67b49a588e6ee7da3a01, type: 3}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -35,6 +35,8 @@ public class CornField : MonoBehaviour, IUpgradeable
     [SerializeField] private float initialDownSpeed = 1.2f;
 
     [Header("Pengambilan")]
+    [Tooltip("Izinkan player mengambil jagung dari tumpukan. Dimatikan otomatis saat conveyor sudah dibeli.")]
+    [SerializeField] private bool playerPickupEnabled = true;
     [SerializeField] private float pickupRadius = 2.5f;
     [SerializeField] private float pickupInterval = 0.08f;
 
@@ -60,6 +62,16 @@ public class CornField : MonoBehaviour, IUpgradeable
 
     public float ProductionInterval => productionInterval;
     public int CornPerSpawn => cornPerSpawn;
+
+    /// <summary>Titik tumpukan jagung (ujung awal conveyor).</summary>
+    public Transform PileAnchor => pileAnchor != null ? pileAnchor : transform;
+
+    /// <summary>Apakah player masih boleh memungut jagung dari tumpukan.</summary>
+    public bool PlayerPickupEnabled
+    {
+        get => playerPickupEnabled;
+        set => playerPickupEnabled = value;
+    }
 
     private void Awake()
     {
@@ -98,6 +110,7 @@ public class CornField : MonoBehaviour, IUpgradeable
 
     private void TryGiveToPlayer()
     {
+        if (!playerPickupEnabled) return;
         if (_kernels.Count == 0) return;
 
         CarrySystem carry = CarrySystem.Instance;
@@ -191,6 +204,25 @@ public class CornField : MonoBehaviour, IUpgradeable
         collider.radius = 0.5f;
         collider.height = 2f;
         collider.direction = 1;
+    }
+
+    /// <summary>
+    /// Mengambil satu biji jagung dari tumpukan (mis. untuk conveyor).
+    /// Biji yang diambil tetap ada sebagai GameObject dan dilepas dari daftar,
+    /// jadi pemanggil bertanggung jawab menghancurkannya.
+    /// Mengembalikan null bila tumpukan kosong.
+    /// </summary>
+    public GameObject TakeKernel()
+    {
+        for (int i = _kernels.Count - 1; i >= 0; i--)
+        {
+            GameObject kernel = _kernels[i];
+            _kernels.RemoveAt(i);
+
+            if (kernel != null) return kernel;
+        }
+
+        return null;
     }
 
     private void DestroyKernel(int index)

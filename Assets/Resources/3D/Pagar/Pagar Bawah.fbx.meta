@@ -3,7 +3,12 @@ guid: e77f2795cc0033240ba55ec58ecc1f8f
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Kayu
+    second: {fileID: 2100000, guid: 210f7d557284e9044b3f9bca45f1e699, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

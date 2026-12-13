@@ -3,7 +3,17 @@ guid: 62fc49941bc458e40be45244a66997e7
 ModelImporter:
   serializedVersion: 24200
   internalIDToNameTable: []
-  externalObjects: {}
+  externalObjects:
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Wall_Base_color
+    second: {fileID: 2800000, guid: f0ca88ebab18fe446a3d5f1d2ad8deb4, type: 3}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Wall_Normal_OpenGL
+    second: {fileID: 2800000, guid: dc7b68f20b7b03c45b956221da2f794d, type: 3}
   materials:
     materialImportMode: 2
     materialName: 0

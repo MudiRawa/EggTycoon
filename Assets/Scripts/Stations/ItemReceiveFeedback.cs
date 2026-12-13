@@ -1,4 +1,3 @@
-
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -12,13 +11,26 @@ public class ItemReceiveFeedback : MonoBehaviour
     [SerializeField] private float squeezeAmount = 0.08f;
     [SerializeField] private float squeezeDuration = 0.12f;
 
-    private readonly Dictionary<Transform, Vector3> originalScales = new();
+    // Skala awal disimpan saat animasi baru dimulai (bukan saat animasi
+    // sedang berjalan) supaya efek squeeze tidak menumpuk.
+    private readonly List<Transform> targets = new();
+    private readonly List<Vector3> baseScales = new();
+
     private Coroutine feedbackCoroutine;
+    private float timer;
 
     public void PlayFeedback()
     {
         if (visualRoot == null)
             return;
+
+        // Jika animasi sebelumnya belum selesai, jangan ambil skala yang
+        // sedang "diperas" sebagai skala awal baru. Pakai skala awal yang
+        // sudah tersimpan, lalu mulai ulang animasinya.
+        if (feedbackCoroutine == null)
+            CaptureBaseScales();
+
+        timer = 0f;
 
         if (feedbackCoroutine != null)
             StopCoroutine(feedbackCoroutine);
@@ -26,10 +38,10 @@ public class ItemReceiveFeedback : MonoBehaviour
         feedbackCoroutine = StartCoroutine(SqueezeAnimation());
     }
 
-    private IEnumerator SqueezeAnimation()
+    private void CaptureBaseScales()
     {
-        List<Transform> targets = new();
-        List<Vector3> scales = new();
+        targets.Clear();
+        baseScales.Clear();
 
         foreach (Transform child in visualRoot)
         {
@@ -37,13 +49,13 @@ public class ItemReceiveFeedback : MonoBehaviour
                 continue;
 
             targets.Add(child);
-
-            Vector3 originalScale = child.localScale;
-            scales.Add(originalScale);
+            baseScales.Add(child.localScale);
         }
+    }
 
+    private IEnumerator SqueezeAnimation()
+    {
         float duration = Mathf.Max(0.01f, squeezeDuration);
-        float timer = 0f;
 
         while (timer < duration)
         {
@@ -52,30 +64,47 @@ public class ItemReceiveFeedback : MonoBehaviour
             float t = Mathf.Clamp01(timer / duration);
             float squeeze = Mathf.Sin(t * Mathf.PI);
 
+            Vector3 factor = new Vector3(
+                1f - squeeze * squeezeAmount,
+                1f + squeeze * squeezeAmount,
+                1f - squeeze * squeezeAmount
+            );
+
             for (int i = 0; i < targets.Count; i++)
             {
                 if (targets[i] == null)
                     continue;
 
-                Vector3 factor = new Vector3(
-                    1f - squeeze * squeezeAmount,
-                    1f + squeeze * squeezeAmount,
-                    1f - squeeze * squeezeAmount
-                );
-
                 targets[i].localScale =
-                    Vector3.Scale(scales[i], factor);
+                    Vector3.Scale(baseScales[i], factor);
             }
 
             yield return null;
         }
 
+        RestoreScales();
+
+        feedbackCoroutine = null;
+    }
+
+    private void RestoreScales()
+    {
         for (int i = 0; i < targets.Count; i++)
         {
             if (targets[i] != null)
-                targets[i].localScale = scales[i];
+                targets[i].localScale = baseScales[i];
+        }
+    }
+
+    private void OnDisable()
+    {
+        // Jangan tinggalkan model dalam kondisi setengah diperas.
+        if (feedbackCoroutine != null)
+        {
+            StopCoroutine(feedbackCoroutine);
+            feedbackCoroutine = null;
         }
 
-        feedbackCoroutine = null;
+        RestoreScales();
     }
 }
