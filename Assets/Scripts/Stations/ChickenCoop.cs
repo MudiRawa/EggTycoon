@@ -1,11 +1,7 @@
+
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Kandang ayam (sementara tanpa ayam):
-/// wadah makan diisi jagung oleh pemain, lalu tiap beberapa detik jagung dikonsumsi
-/// dan telur dijatuhkan dengan fisika di titik spawn yang sudah ditentukan.
-/// </summary>
 public class ChickenCoop : MonoBehaviour
 {
     [Header("Tempat Makan")]
@@ -13,6 +9,9 @@ public class ChickenCoop : MonoBehaviour
     [SerializeField] private float depositInterval = 0.08f;
     [SerializeField] private float interactRadius = 2.5f;
     [SerializeField] private Transform feedVisualRoot;
+
+    [Header("Titik Deposit Jagung")]
+    [SerializeField] private Transform cornDepositPoint;
 
     [Header("Produksi Telur")]
     [SerializeField] private float secondsPerCorn = 3f;
@@ -27,11 +26,15 @@ public class ChickenCoop : MonoBehaviour
 
     private readonly List<GameObject> _eggs = new();
     private readonly List<GameObject> _feedVisuals = new();
+
     private int _feed;
     private int _pendingEggs;
+
     private float _depositTimer;
     private float _eggTimer;
     private float _eggProgress;
+
+    private bool _depositInProgress;
 
     public int Feed => _feed;
     public int FeedCapacity => feedCapacity;
@@ -44,35 +47,68 @@ public class ChickenCoop : MonoBehaviour
         EmitPendingEggs();
     }
 
-    /// <summary>Pemain menaruh jagung ke wadah makan secara otomatis saat dekat.</summary>
     private void TryDepositFromPlayer()
     {
         if (_feed >= feedCapacity) return;
+        if (_depositInProgress) return;
 
         CarrySystem carry = CarrySystem.Instance;
-        if (carry == null || carry.CurrentType != ResourceType.Corn || carry.Count <= 0) return;
-        if (Vector3.Distance(transform.position, carry.transform.position) > interactRadius) return;
+
+        if (carry == null ||
+            carry.CurrentType != ResourceType.Corn ||
+            carry.Count <= 0)
+            return;
+
+        if (Vector3.Distance(transform.position, carry.transform.position) > interactRadius)
+            return;
 
         _depositTimer += Time.deltaTime;
-        if (_depositTimer < depositInterval) return;
+
+        if (_depositTimer < depositInterval)
+            return;
+
+        CarryVisual carryVisual = carry.GetComponent<CarryVisual>();
+
+        if (carryVisual == null)
+        {
+            Debug.LogWarning("ChickenCoop: CarryVisual tidak ditemukan pada Player.", this);
+            return;
+        }
+
+        Transform target = cornDepositPoint != null
+            ? cornDepositPoint
+            : feedVisualRoot != null ? feedVisualRoot : transform;
+
+        _depositInProgress = true;
         _depositTimer = 0f;
 
-        if (carry.Remove(1) <= 0) return;
-        _feed++;
-        SpawnFeedVisual();
+        bool started = carryVisual.TrySendOneToStation(target, () =>
+        {
+            _feed++;
+            SpawnFeedVisual();
+
+            _depositInProgress = false;
+        });
+
+        if (!started)
+        {
+            _depositInProgress = false;
+        }
     }
 
-    /// <summary>Jagung di wadah makan dikonsumsi sedikit demi sedikit untuk menghasilkan telur.</summary>
     private void ProduceEggs()
     {
         if (_feed <= 0) return;
 
         _eggTimer += Time.deltaTime;
+
         while (_eggTimer >= secondsPerCorn && _feed > 0)
         {
             _eggTimer -= secondsPerCorn;
+
             _feed--;
             DespawnFeedVisual();
+
             _eggProgress += eggsPerCorn;
 
             while (_eggProgress >= 1f)
@@ -83,7 +119,6 @@ public class ChickenCoop : MonoBehaviour
         }
     }
 
-    /// <summary>Semua kandang berbagi antrean: telur keluar satu per satu dengan jeda.</summary>
     private void EmitPendingEggs()
     {
         if (_pendingEggs <= 0) return;
@@ -91,6 +126,7 @@ public class ChickenCoop : MonoBehaviour
 
         _pendingEggs--;
         _nextEggSpawnTime = Time.time + eggSpawnInterval;
+
         SpawnEgg();
     }
 
@@ -109,39 +145,53 @@ public class ChickenCoop : MonoBehaviour
             ? eggSpawnPoint.position
             : transform.position + Vector3.up * 0.8f;
 
-        egg.transform.position = spawnPosition + Random.insideUnitSphere * 0.08f;
+        egg.transform.position =
+            spawnPosition + Random.insideUnitSphere * 0.08f;
+
         egg.transform.rotation = Random.rotation;
 
         if (eggSpawnPoint != null)
             egg.transform.SetParent(eggSpawnPoint, true);
 
         Rigidbody rb = egg.GetComponent<Rigidbody>();
-        if (rb == null) rb = egg.AddComponent<Rigidbody>();
+
+        if (rb == null)
+            rb = egg.AddComponent<Rigidbody>();
+
         rb.mass = 0.05f;
         rb.linearDamping = 0.1f;
         rb.angularDamping = 1.5f;
-        rb.linearVelocity = new Vector3(Random.Range(-0.1f, 0.1f), 0.2f, Random.Range(-0.1f, 0.1f));
+
+        rb.linearVelocity = new Vector3(
+            Random.Range(-0.1f, 0.1f),
+            0.2f,
+            Random.Range(-0.1f, 0.1f)
+        );
 
         EnsureCollider(egg);
 
         _eggs.Add(egg);
 
         Egg eggPickup = egg.GetComponent<Egg>();
-        if (eggPickup == null) eggPickup = egg.AddComponent<Egg>();
+
+        if (eggPickup == null)
+            eggPickup = egg.AddComponent<Egg>();
+
         eggPickup.SetSource(this);
     }
 
     private static void EnsureCollider(GameObject target)
     {
-        if (target.GetComponentInChildren<Collider>() != null) return;
+        if (target.GetComponentInChildren<Collider>() != null)
+            return;
 
         CapsuleCollider collider = target.AddComponent<CapsuleCollider>();
+
         collider.radius = 0.5f;
         collider.height = 2f;
         collider.direction = 1;
     }
 
-    /// <summary>Dipanggil telur saat sudah diambil pemain agar daftar telur tetap akurat.</summary>
     public void NotifyEggRemoved(GameObject egg)
     {
         _eggs.Remove(egg);
@@ -149,15 +199,21 @@ public class ChickenCoop : MonoBehaviour
 
     private void SpawnFeedVisual()
     {
-        Transform parent = feedVisualRoot != null ? feedVisualRoot : transform;
+        Transform parent = feedVisualRoot != null
+            ? feedVisualRoot
+            : transform;
+
         Vector3 parentScale = parent.lossyScale;
 
         GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
         piece.name = "Feed";
+
         Destroy(piece.GetComponent<Collider>());
+
         piece.transform.SetParent(parent, false);
 
         const int columns = 5;
+
         int index = _feedVisuals.Count;
         int column = index % columns;
         int row = (index / columns) % 4;
@@ -166,24 +222,31 @@ public class ChickenCoop : MonoBehaviour
         Vector3 worldOffset = new(
             (column - (columns - 1) * 0.5f) * 0.09f,
             0.4f + layer * 0.09f,
-            row * 0.09f);
+            row * 0.09f
+        );
 
         piece.transform.localPosition = new Vector3(
             worldOffset.x / Mathf.Max(0.0001f, parentScale.x),
             worldOffset.y / Mathf.Max(0.0001f, parentScale.y),
-            worldOffset.z / Mathf.Max(0.0001f, parentScale.z));
+            worldOffset.z / Mathf.Max(0.0001f, parentScale.z)
+        );
 
         piece.transform.localScale = new Vector3(
             0.07f / Mathf.Max(0.0001f, parentScale.x),
             0.07f / Mathf.Max(0.0001f, parentScale.y),
-            0.07f / Mathf.Max(0.0001f, parentScale.z));
+            0.07f / Mathf.Max(0.0001f, parentScale.z)
+        );
 
-        piece.transform.localRotation = Quaternion.Euler(0f, 15f * index, 0f);
+        piece.transform.localRotation =
+            Quaternion.Euler(0f, 15f * index, 0f);
 
         MeshRenderer meshRenderer = piece.GetComponent<MeshRenderer>();
+
         MaterialPropertyBlock block = new();
+
         block.SetColor("_BaseColor", new Color(0.98f, 0.82f, 0.12f));
         block.SetColor("_Color", new Color(0.98f, 0.82f, 0.12f));
+
         meshRenderer.SetPropertyBlock(block);
 
         _feedVisuals.Add(piece);
@@ -192,6 +255,7 @@ public class ChickenCoop : MonoBehaviour
     private void DespawnFeedVisual()
     {
         int last = _feedVisuals.Count - 1;
+
         if (last < 0) return;
 
         Destroy(_feedVisuals[last]);

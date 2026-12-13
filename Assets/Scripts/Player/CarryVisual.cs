@@ -1,4 +1,5 @@
 
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -30,11 +31,16 @@ public class CarryVisual : MonoBehaviour
     [SerializeField] private float flyDuration = 0.35f;
     [SerializeField] private float flyHeight = 0.5f;
 
+    [Header("Outgoing Animation")]
+    [SerializeField] private float sendDuration = 0.35f;
+    [SerializeField] private float sendHeight = 0.4f;
+
     private CarrySystem _carry;
     private readonly List<GameObject> _visuals = new();
 
     private ResourceType _visualType = ResourceType.None;
     private float _spacing = 0.1f;
+    private bool _isSending;
 
     private void Start()
     {
@@ -107,7 +113,6 @@ public class CarryVisual : MonoBehaviour
         };
     }
 
-    // Mengambil rotasi sesuai jenis resource.
     private Vector3 RotationFor(ResourceType type)
     {
         return type switch
@@ -173,7 +178,6 @@ public class CarryVisual : MonoBehaviour
             float t = Mathf.Clamp01(timer / flyDuration);
             float smoothT = Mathf.SmoothStep(0f, 1f, t);
 
-            // Target selalu mengikuti posisi player.
             Vector3 targetPosition = StackPosition(index);
 
             Vector3 position = Vector3.Lerp(
@@ -182,13 +186,10 @@ public class CarryVisual : MonoBehaviour
                 smoothT
             );
 
-            // Gerakan melengkung saat terbang.
             position += Vector3.up *
                 (Mathf.Sin(t * Mathf.PI) * flyHeight);
 
             visual.transform.position = position;
-
-            // Rotasi mengikuti pengaturan resource.
             visual.transform.rotation =
                 StackParent.rotation * StackRotation;
 
@@ -197,7 +198,6 @@ public class CarryVisual : MonoBehaviour
 
         if (visual == null) yield break;
 
-        // Tempelkan ke punggung player.
         visual.transform.SetParent(StackParent, false);
 
         visual.transform.localPosition =
@@ -230,6 +230,82 @@ public class CarryVisual : MonoBehaviour
         visual.transform.localRotation = StackRotation;
 
         _visuals.Add(visual);
+    }
+
+    // Dipanggil station untuk mengirim satu barang dari punggung player.
+    public bool TrySendOneToStation(Transform target, Action onDelivered)
+    {
+        if (_isSending) return false;
+        if (_carry == null || _carry.Count <= 0) return false;
+        if (_visuals.Count <= 0) return false;
+        if (target == null) return false;
+
+        int lastIndex = _visuals.Count - 1;
+        GameObject visual = _visuals[lastIndex];
+
+        if (visual == null) return false;
+
+        _visuals.RemoveAt(lastIndex);
+        _isSending = true;
+
+        StartCoroutine(SendVisualToStation(visual, target, onDelivered));
+
+        return true;
+    }
+
+    private IEnumerator SendVisualToStation(
+        GameObject visual,
+        Transform target,
+        Action onDelivered)
+    {
+        Vector3 startPosition = visual.transform.position;
+        float timer = 0f;
+
+        while (timer < sendDuration)
+        {
+            if (visual == null)
+            {
+                _isSending = false;
+                yield break;
+            }
+
+            timer += Time.deltaTime;
+
+            float t = Mathf.Clamp01(timer / sendDuration);
+            float smoothT = Mathf.SmoothStep(0f, 1f, t);
+
+            Vector3 targetPosition = target != null
+                ? target.position
+                : startPosition;
+
+            Vector3 position = Vector3.Lerp(
+                startPosition,
+                targetPosition,
+                smoothT
+            );
+
+            position += Vector3.up *
+                (Mathf.Sin(t * Mathf.PI) * sendHeight);
+
+            visual.transform.position = position;
+
+            yield return null;
+        }
+
+        if (visual != null)
+            Destroy(visual);
+
+        // Inventory baru berkurang setelah animasi selesai.
+        if (_carry != null && _carry.Remove(1) > 0)
+        {
+            onDelivered?.Invoke();
+        }
+        else
+        {
+            Debug.LogWarning("Pengiriman gagal: inventory tidak berhasil dikurangi.");
+        }
+
+        _isSending = false;
     }
 
     private float MeasureSpacing(GameObject visual)
