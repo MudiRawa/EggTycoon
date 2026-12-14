@@ -11,6 +11,17 @@ public class ChickenCoop : MonoBehaviour
     [SerializeField] private float interactRadius = 2.5f;
     [SerializeField] private Transform feedVisualRoot;
 
+    [Tooltip("Model jagung yang ditumpuk di tempat makan. Kosongkan = otomatis pakai Resources/3D/Prop/Bulir Jagung.")]
+    [SerializeField] private GameObject feedVisualPrefab;
+
+    [Tooltip("Ukuran tiap bulir di dunia (meter, sisi terpanjang).")]
+    [SerializeField] private float feedVisualSize = 0.08f;
+
+    [Tooltip("Jarak antar bulir di tumpukan (meter).")]
+    [SerializeField] private float feedVisualSpacing = 0.09f;
+
+    private const string DefaultFeedModelPath = "3D/Prop/Bulir Jagung";
+
     [Header("Titik Deposit Jagung")]
     [SerializeField] private Transform cornDepositPoint;
 
@@ -306,12 +317,33 @@ public class ChickenCoop : MonoBehaviour
 
         Vector3 parentScale = parent.lossyScale;
 
-        GameObject piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        piece.name = "Feed";
+        if (feedVisualPrefab == null)
+            feedVisualPrefab = Resources.Load<GameObject>(DefaultFeedModelPath);
 
-        Destroy(piece.GetComponent<Collider>());
+        GameObject piece;
 
-        piece.transform.SetParent(parent, false);
+        if (feedVisualPrefab != null)
+        {
+            // Holder kosong supaya rotasi bawaan model (-90 X dari Blender) tidak tertimpa.
+            piece = new GameObject("Feed");
+            piece.transform.SetParent(parent, false);
+
+            GameObject model = Instantiate(feedVisualPrefab, piece.transform, false);
+            StripPhysics(model);
+        }
+        else
+        {
+            // Cadangan kalau model tidak ketemu.
+            piece = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            piece.name = "Feed";
+            Destroy(piece.GetComponent<Collider>());
+            piece.transform.SetParent(parent, false);
+
+            MaterialPropertyBlock block = new();
+            block.SetColor("_BaseColor", new Color(0.98f, 0.82f, 0.12f));
+            block.SetColor("_Color", new Color(0.98f, 0.82f, 0.12f));
+            piece.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+        }
 
         const int columns = 5;
 
@@ -320,10 +352,12 @@ public class ChickenCoop : MonoBehaviour
         int row = (index / columns) % 4;
         int layer = index / (columns * 4);
 
+        float gap = feedVisualSpacing;
+
         Vector3 worldOffset = new(
-            (column - (columns - 1) * 0.5f) * 0.09f,
-            0.4f + layer * 0.09f,
-            row * 0.09f
+            (column - (columns - 1) * 0.5f) * gap,
+            0.4f + layer * gap,
+            row * gap
         );
 
         piece.transform.localPosition = new Vector3(
@@ -332,25 +366,62 @@ public class ChickenCoop : MonoBehaviour
             worldOffset.z / Mathf.Max(0.0001f, parentScale.z)
         );
 
-        piece.transform.localScale = new Vector3(
-            0.07f / Mathf.Max(0.0001f, parentScale.x),
-            0.07f / Mathf.Max(0.0001f, parentScale.y),
-            0.07f / Mathf.Max(0.0001f, parentScale.z)
-        );
-
         piece.transform.localRotation =
             Quaternion.Euler(0f, 15f * index, 0f);
 
-        MeshRenderer meshRenderer = piece.GetComponent<MeshRenderer>();
+        // Samakan ukuran: sisi terpanjang model = feedVisualSize meter.
+        float modelSize = MeasureMaxSize(piece);
+        float size = modelSize > 0.0001f
+            ? feedVisualSize / modelSize
+            : feedVisualSize;
 
-        MaterialPropertyBlock block = new();
-
-        block.SetColor("_BaseColor", new Color(0.98f, 0.82f, 0.12f));
-        block.SetColor("_Color", new Color(0.98f, 0.82f, 0.12f));
-
-        meshRenderer.SetPropertyBlock(block);
+        piece.transform.localScale = new Vector3(
+            size / Mathf.Max(0.0001f, parentScale.x),
+            size / Mathf.Max(0.0001f, parentScale.y),
+            size / Mathf.Max(0.0001f, parentScale.z)
+        );
 
         _feedVisuals.Add(piece);
+    }
+
+    // Ukuran model (sisi terpanjang) saat holder ber-scale 1.
+    private static float MeasureMaxSize(GameObject piece)
+    {
+        Transform t = piece.transform;
+        Vector3 savedScale = t.localScale;
+        Transform parent = t.parent;
+        Vector3 parentScale = parent != null ? parent.lossyScale : Vector3.one;
+
+        t.localScale = new Vector3(
+            1f / Mathf.Max(0.0001f, parentScale.x),
+            1f / Mathf.Max(0.0001f, parentScale.y),
+            1f / Mathf.Max(0.0001f, parentScale.z)
+        );
+
+        Renderer[] renderers = piece.GetComponentsInChildren<Renderer>();
+        float result = 0f;
+
+        if (renderers.Length > 0)
+        {
+            Bounds bounds = renderers[0].bounds;
+            for (int i = 1; i < renderers.Length; i++)
+                bounds.Encapsulate(renderers[i].bounds);
+
+            Vector3 s = bounds.size;
+            result = Mathf.Max(s.x, Mathf.Max(s.y, s.z));
+        }
+
+        t.localScale = savedScale;
+        return result;
+    }
+
+    private static void StripPhysics(GameObject target)
+    {
+        foreach (Collider c in target.GetComponentsInChildren<Collider>())
+            Destroy(c);
+
+        foreach (Rigidbody rb in target.GetComponentsInChildren<Rigidbody>())
+            Destroy(rb);
     }
 
     private void DespawnFeedVisual()
