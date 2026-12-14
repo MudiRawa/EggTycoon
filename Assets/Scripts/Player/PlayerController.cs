@@ -23,6 +23,10 @@ public class PlayerController : MonoBehaviour
 
     private static Texture2D _circleTexture;
 
+    [Header("Gambar Joystick (kosong = otomatis dari Resources/2D/HUD)")]
+    [SerializeField] private Texture2D joystickDasar;
+    [SerializeField] private Texture2D joystickTombol;
+
     private Rigidbody _rb;
     private Camera _camera;
     private Vector2 _moveInput;
@@ -168,23 +172,31 @@ public class PlayerController : MonoBehaviour
     {
         if (!showTouchIndicator || !_touchActive) return;
 
-        Texture2D circle = CircleTexture;
-        float guiStartY = Screen.height - _touchStart.y;
-        float guiCurrentY = Screen.height - _touchCurrent.y;
+        if (joystickDasar == null) joystickDasar = Resources.Load<Texture2D>("2D/HUD/Joystick Dasar");
+        if (joystickTombol == null) joystickTombol = Resources.Load<Texture2D>("2D/HUD/Joystick Tombol");
 
-        GUI.color = new Color(1f, 1f, 1f, 0.8f);
+        Texture2D dasar = joystickDasar != null ? joystickDasar : CircleTexture;
+        Texture2D tombol = joystickTombol != null ? joystickTombol : CircleTexture;
+        float guiStartY = Screen.height - _touchStart.y;
+
+        // Tombol tidak keluar dari cincin dasar.
+        Vector2 offset = Vector2.ClampMagnitude(_touchCurrent - _touchStart, touchRadius * 0.6f);
+        Vector2 knob = _touchStart + offset;
+        float guiKnobY = Screen.height - knob.y;
+
+        GUI.color = new Color(1f, 1f, 1f, 0.85f);
         GUI.DrawTexture(new Rect(
             _touchStart.x - touchRadius,
             guiStartY - touchRadius,
             touchRadius * 2f,
-            touchRadius * 2f), circle);
+            touchRadius * 2f), dasar);
 
         GUI.color = new Color(1f, 1f, 1f, 1f);
         GUI.DrawTexture(new Rect(
-            _touchCurrent.x - touchRadius * 0.5f,
-            guiCurrentY - touchRadius * 0.5f,
+            knob.x - touchRadius * 0.5f,
+            guiKnobY - touchRadius * 0.5f,
             touchRadius,
-            touchRadius), circle);
+            touchRadius), tombol);
 
         GUI.color = Color.white;
     }

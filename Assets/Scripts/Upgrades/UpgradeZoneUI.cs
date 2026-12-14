@@ -22,6 +22,20 @@ public class UpgradeZoneUI : MonoBehaviour
 
     private static readonly Color ProgressGreen = new(0.42f, 0.88f, 0.38f, 1f);
 
+    // Mode sprite (Resources/2D/Upgrade): sprite sudah berwarna, jadi tint dibuat terang.
+    private static readonly Color SpritePanelIdle = Color.white;
+    private static readonly Color SpritePanelInside = new(1f, 0.95f, 0.82f, 1f);
+    private static readonly Color SpritePanelMaxed = new(1f, 0.86f, 0.45f, 1f);
+    private static readonly Color SpritePadIdle = new(1f, 1f, 1f, 0.55f);
+    private static readonly Color SpritePadMaxed = new(1f, 0.84f, 0.35f, 0.7f);
+    private static readonly Color SpriteAccentMaxed = new(1f, 0.71f, 0.18f, 1f);
+    private static readonly Color SpriteCostText = new(0.094f, 0.231f, 0.29f, 1f);   // Navy
+    private static readonly Color SpriteCostMaxed = new(0.914f, 0.471f, 0.086f, 1f); // DeepOrange
+
+    [Header("Tampilan")]
+    [Tooltip("ON = pakai warna asli sprite Papan Harga / Alas Upgrade (tint terang). OFF = warna lama (panel cokelat gelap).")]
+    [SerializeField] private bool pakaiWarnaSprite = true;
+
     [Header("Binding")]
     [Tooltip("Area upgrade yang ditampilkan UI ini.")]
     [SerializeField] private UpgradeZone zone;
@@ -96,24 +110,30 @@ public class UpgradeZoneUI : MonoBehaviour
 
         if (levelText != null) levelText.text = $"LV {level}";
 
+        bool sp = pakaiWarnaSprite;
+        Color accentMaxed = sp ? SpriteAccentMaxed : AccentMaxed;
+
         // Angka besar di tengah = sisa biaya, langsung berkurang tiap setoran.
         if (costText != null)
         {
             costText.text = maxed ? "MAX" : remaining.ToString();
-            costText.color = maxed ? AccentMaxed : Color.white;
+            costText.color = sp
+                ? (maxed ? SpriteCostMaxed : SpriteCostText)
+                : (maxed ? AccentMaxed : Color.white);
         }
 
         if (progressFill != null)
         {
             progressFill.fillAmount = maxed ? 1f : zone.Progress;
-            progressFill.color = maxed ? AccentMaxed : ProgressGreen;
+            progressFill.color = maxed ? accentMaxed : ProgressGreen;
         }
 
         // Teks "0 / 15" tidak dipakai lagi.
         if (progressText != null) progressText.text = string.Empty;
 
         // Warna aksen hanya berubah saat MAX; masuk area tidak lagi menghijaukan panel.
-        Color accent = maxed ? AccentMaxed : AccentIdle;
+        Color accentIdle = sp ? Color.white : AccentIdle;
+        Color accent = maxed ? accentMaxed : accentIdle;
 
         if (statusText != null)
         {
@@ -122,13 +142,18 @@ public class UpgradeZoneUI : MonoBehaviour
                 : inside
                     ? carryingMoney ? "MENGISI..." : "DI AREA"
                     : "MASUK AREA";
-            statusText.color = accent;
+            statusText.color = sp && !maxed ? SpriteCostText : accent;
         }
 
-        if (panel != null) panel.color = maxed ? PanelMaxed : inside ? PanelInside : PanelIdle;
+        if (panel != null)
+        {
+            panel.color = sp
+                ? (maxed ? SpritePanelMaxed : inside ? SpritePanelInside : SpritePanelIdle)
+                : (maxed ? PanelMaxed : inside ? PanelInside : PanelIdle);
+        }
         // Alas area tidak berubah saat player masuk; hanya warna MAX yang ditampilkan.
-        if (padFill != null) padFill.color = maxed ? PadMaxed : PadIdle;
-        if (padOutline != null) padOutline.color = maxed ? AccentMaxed : AccentIdle;
+        if (padFill != null) padFill.color = sp ? (maxed ? SpritePadMaxed : SpritePadIdle) : (maxed ? PadMaxed : PadIdle);
+        if (padOutline != null) padOutline.color = accent;
         if (panelOutline != null) panelOutline.color = accent;
 
         if (moneyBorder != null) moneyBorder.gameObject.SetActive(!maxed);
