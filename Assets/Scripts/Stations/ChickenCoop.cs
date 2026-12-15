@@ -37,12 +37,28 @@ public class ChickenCoop : MonoBehaviour
     [Header("Prefab")]
     [SerializeField] private GameObject eggPrefab;
 
+    [Header("Animasi Ayam")]
+    [Tooltip("Model ayam yang dianimasikan. Kosongkan = cari otomatis di anak object ini.")]
+    [SerializeField] private Transform chickenVisual;
+
+    [Tooltip("Path di Resources ke FBX ayam untuk mengambil animasi Idle/Makan. Contoh: 3D/Prop/Ayam")]
+    [SerializeField] private string chickenResourcePath = "3D/Prop/Ayam";
+
+    [Tooltip("Kecepatan animasi makan saat jagung sedang diproses.")]
+    [SerializeField] private float eatingSpeed = 1f;
+
+    [Tooltip("Kecepatan animasi idle saat tidak ada jagung.")]
+    [SerializeField] private float idleSpeed = 1f;
+
     [Header("Egg Pop Animation")]
     [SerializeField] private float popDuration = 0.25f;
     [SerializeField] private float popOvershoot = 1.2f;
     [SerializeField] private float popSqueeze = 0.1f;
 
     private static float _nextEggSpawnTime;
+
+    // Clip ayam dibaca dari sub-asset FBX di Resources, cukup di-cache sekali.
+    private static readonly Dictionary<string, AnimationClip[]> ChickenClipCache = new();
 
     private readonly List<GameObject> _eggs = new();
     private readonly List<GameObject> _feedVisuals = new();
@@ -56,10 +72,23 @@ public class ChickenCoop : MonoBehaviour
 
     private bool _depositInProgress;
 
+    private AnimationClip _idleClip;
+    private AnimationClip _eatClip;
+    private AnimationClip _currentClip;
+    private float _clipTime;
+
+    // Pose awal model ayam disimpan supaya kurva animasi tidak mengubah
+    // skala/rotasi/posisi yang sudah diatur di scene.
+    private Vector3 _chickenRestPosition;
+    private Quaternion _chickenRestRotation;
+    private Vector3 _chickenRestScale;
+    private bool _hasChickenRestPose;
+
     public int Feed => _feed;
     public int FeedCapacity => feedCapacity;
     public int EggCount => _eggs.Count;
     public int FreeFeedSpace => Mathf.Max(0, feedCapacity - _feed);
+    public bool IsProcessing => _feed > 0;
 
     public Transform DepositPoint =>
         cornDepositPoint != null ? cornDepositPoint : transform;
@@ -83,6 +112,15 @@ public class ChickenCoop : MonoBehaviour
     {
         if (receiveFeedback == null)
             receiveFeedback = GetComponentInChildren<ItemReceiveFeedback>();
+
+        if (chickenVisual == null)
+            chickenVisual = FindChickenVisual();
+
+        if (chickenVisual == null)
+            Debug.LogWarning("ChickenCoop: model ayam tidak ditemukan, animasi makan tidak akan jalan.", this);
+
+        CacheChickenRestPose();
+        LoadChickenAnimations();
     }
 
     private void Update()
@@ -90,6 +128,142 @@ public class ChickenCoop : MonoBehaviour
         TryDepositFromPlayer();
         ProduceEggs();
         EmitPendingEggs();
+        UpdateChickenAnimation();
+    }
+
+    // ---------------------------------------------------------
+    // ANIMASI AYAM
+    // ---------------------------------------------------------
+
+    /// <summary>
+    /// Mencari model ayam (yang punya SkinnedMeshRenderer). Ayam bisa jadi anak
+    /// dari station ini atau saudara (satu group dengan wadah makan).
+    /// </summary>
+    private Transform FindChickenVisual()
+    {
+        Transform chicken = FindChickenUnder(transform);
+
+        if (chicken != null)
+            return chicken;
+
+        return transform.parent != null
+            ? FindChickenUnder(transform.parent)
+            : null;
+    }
+
+    private static Transform FindChickenUnder(Transform root)
+    {
+        if (root == null)
+            return null;
+
+        foreach (SkinnedMeshRenderer renderer in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+        {
+            Transform candidate = renderer.transform;
+
+            while (candidate.parent != null && candidate.parent != root)
+                candidate = candidate.parent;
+
+            if (candidate.parent == root)
+                return candidate;
+        }
+
+        Animator animator = root.GetComponentInChildren<Animator>(true);
+
+        return animator != null ? animator.transform : null;
+    }
+
+    private void CacheChickenRestPose()
+    {
+        if (chickenVisual == null) return;
+
+        _chickenRestPosition = chickenVisual.localPosition;
+        _chickenRestRotation = chickenVisual.localRotation;
+        _chickenRestScale = chickenVisual.localScale;
+        _hasChickenRestPose = true;
+    }
+
+    /// <summary>Mengambil clip Idle & Makan dari sub-asset FBX ayam di Resources.</summary>
+    private void LoadChickenAnimations()
+    {
+        _idleClip = null;
+        _eatClip = null;
+        _currentClip = null;
+
+        if (string.IsNullOrEmpty(chickenResourcePath)) return;
+
+        if (!ChickenClipCache.TryGetValue(chickenResourcePath, out AnimationClip[] clips))
+        {
+            clips = Resources.LoadAll<AnimationClip>(chickenResourcePath);
+            ChickenClipCache[chickenResourcePath] = clips;
+        }
+
+        if (clips == null || clips.Length == 0) return;
+
+        _idleClip = FindClip(clips, "idle", "diam");
+        _eatClip = FindClip(clips, "makan", "eat", "peck");
+
+        if (_idleClip == null) _idleClip = clips[0];
+        if (_eatClip == null) _eatClip = _idleClip;
+
+        _currentClip = _idleClip;
+        _clipTime = Random.Range(0f, Mathf.Max(0.01f, _idleClip.length));
+    }
+
+    private static AnimationClip FindClip(AnimationClip[] clips, params string[] keywords)
+    {
+        foreach (AnimationClip clip in clips)
+        {
+            if (clip == null) continue;
+
+            foreach (string keyword in keywords)
+            {
+                if (clip.name.IndexOf(keyword, System.StringComparison.OrdinalIgnoreCase) >= 0)
+                    return clip;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Memutar clip Makan selama jagung diproses, Idle saat tidak ada jagung.</summary>
+    private void UpdateChickenAnimation()
+    {
+        if (chickenVisual == null || _currentClip == null) return;
+
+        bool eating = _feed > 0;
+        AnimationClip target = eating && _eatClip != null ? _eatClip : _idleClip;
+
+        if (target == null) return;
+
+        if (target != _currentClip)
+        {
+            float phase = _currentClip.length > 0f
+                ? _clipTime / _currentClip.length
+                : 0f;
+
+            _currentClip = target;
+            _clipTime = phase * target.length;
+        }
+
+        float speed = eating ? eatingSpeed : idleSpeed;
+
+        _clipTime = Mathf.Repeat(
+            _clipTime + Time.deltaTime * speed,
+            Mathf.Max(0.0001f, _currentClip.length)
+        );
+
+        _currentClip.SampleAnimation(chickenVisual.gameObject, _clipTime);
+
+        RestoreChickenRestPose();
+    }
+
+    private void RestoreChickenRestPose()
+    {
+        if (!_hasChickenRestPose || chickenVisual == null) return;
+
+        chickenVisual.localPosition = _chickenRestPosition;
+        chickenVisual.localRotation = _chickenRestRotation;
+        chickenVisual.localScale = _chickenRestScale;
     }
 
     private void TryDepositFromPlayer()

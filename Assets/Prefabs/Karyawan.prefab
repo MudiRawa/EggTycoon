@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 330000}
   - component: {fileID: 230000}
   - component: {fileID: 11400000}
+  - component: {fileID: 11400001}
   m_Layer: 0
   m_Name: Karyawan
   m_TagString: Untagged
@@ -31,7 +32,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 600001}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &330000
@@ -49,7 +51,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 100000}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -108,7 +110,7 @@ MonoBehaviour:
   arriveDistance: 0.08
   groundRayHeight: 5
   groundRayLength: 20
-  halfHeight: 0.5
+  halfHeight: 0
   maxStepHeight: 0.6
   capacity: 6
   takeInterval: 0.15
@@ -121,3 +123,50 @@ MonoBehaviour:
   packVisualPrefab: {fileID: 100000, guid: 74667a2c24a141db8f0331c07618a493, type: 3}
   fallbackStackOffset: {x: 0, y: 0.55, z: -0.65}
   stackSpacing: 0.08
+
+--- !u!1001 &500001
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 400000}
+    m_Modifications:
+    - target: {fileID: 919132149155446097, guid: 1460de662630bc9458e6d1b285f8b7ad, type: 3}
+      propertyPath: m_Name
+      value: Karyawan Model
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 1460de662630bc9458e6d1b285f8b7ad, type: 3}
+--- !u!4 &600001 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 1460de662630bc9458e6d1b285f8b7ad, type: 3}
+  m_PrefabInstance: {fileID: 500001}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &11400001
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ca0ce8ac60141c081c1355266ae1a7b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  models:
+  - model: {fileID: 600001}
+    resourcePath: 3D/Orang/Karyawan
+  randomize: 0
+  targetHeight: 0
+  yawOffset: 0
+  alignFeetToCollider: 1
+  modelOffset: {x: 0, y: 0, z: 0}
+  idleSpeed: 1
+  runSpeed: 1
+  runThreshold: 0.05
+  snapFeetToGround: 1

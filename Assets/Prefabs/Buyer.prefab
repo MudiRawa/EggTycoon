@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 4163321289157764870}
   - component: {fileID: 6685440304738968005}
   - component: {fileID: 4789847780344464307}
+  - component: {fileID: 11400002}
   m_Layer: 0
   m_Name: Buyer
   m_TagString: Untagged
@@ -33,6 +34,8 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5758847516571707032}
+  - {fileID: 600002}
+  - {fileID: 600003}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &4163321289157764870
@@ -50,7 +53,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 471135776968447998}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -109,11 +112,11 @@ MonoBehaviour:
   arriveDistance: 0.05
   groundRayHeight: 5
   groundRayLength: 20
-  halfHeight: 0.5
+  halfHeight: 0
   bubbleImage: {fileID: 7148069358150926914}
   requestImage: {fileID: 2999595555495755329}
   targetCamera: {fileID: 0}
-  imageOffset: {x: 0, y: 2, z: 0}
+  imageOffset: {x: 0, y: 2.9, z: 0}
   popDuration: 0.3
   overshootScale: 1.15
   squeezeAmount: 0.08
@@ -372,3 +375,77 @@ MonoBehaviour:
   m_BlockingMask:
     serializedVersion: 2
     m_Bits: 4294967295
+--- !u!1001 &500002
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 645492653315442137}
+    m_Modifications:
+    - target: {fileID: 919132149155446097, guid: 83fb11ec6d1835947ab73418f26e9c70, type: 3}
+      propertyPath: m_Name
+      value: NPC 1 Model
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 83fb11ec6d1835947ab73418f26e9c70, type: 3}
+--- !u!4 &600002 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 83fb11ec6d1835947ab73418f26e9c70, type: 3}
+  m_PrefabInstance: {fileID: 500002}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &500003
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 645492653315442137}
+    m_Modifications:
+    - target: {fileID: 919132149155446097, guid: 799c12af6ab57c9439d7d4ff85a35b33, type: 3}
+      propertyPath: m_Name
+      value: NPC 2 Model
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 799c12af6ab57c9439d7d4ff85a35b33, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 799c12af6ab57c9439d7d4ff85a35b33, type: 3}
+--- !u!4 &600003 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 799c12af6ab57c9439d7d4ff85a35b33, type: 3}
+  m_PrefabInstance: {fileID: 500003}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &11400002
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 471135776968447998}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ca0ce8ac60141c081c1355266ae1a7b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  models:
+  - model: {fileID: 600002}
+    resourcePath: 3D/Orang/NPC 1
+  - model: {fileID: 600003}
+    resourcePath: 3D/Orang/NPC 2
+  randomize: 1
+  targetHeight: 0
+  yawOffset: 0
+  alignFeetToCollider: 1
+  modelOffset: {x: 0, y: 0, z: 0}
+  idleSpeed: 1
+  runSpeed: 1
+  runThreshold: 0.05
+  snapFeetToGround: 1

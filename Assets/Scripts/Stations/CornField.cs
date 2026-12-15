@@ -9,6 +9,9 @@ public class CornField : MonoBehaviour, IUpgradeable
     [SerializeField] private float productionInterval = 3f;
     [SerializeField] private int cornPerSpawn = 3;
 
+    [Tooltip("Spawn jagung otomatis dari atas station. Dimatikan CornHarvestBlade saat jagung datang dari panen pohon.")]
+    [SerializeField] private bool autoProductionEnabled = true;
+
     [Header("Upgrade")]
     [SerializeField]
     private CornUpgradeLevel[] upgradeLevels =
@@ -73,6 +76,15 @@ public class CornField : MonoBehaviour, IUpgradeable
         set => playerPickupEnabled = value;
     }
 
+    public bool AutoProductionEnabled
+    {
+        get => autoProductionEnabled;
+        set => autoProductionEnabled = value;
+    }
+
+    public Transform PileRoot =>
+        pileRoot != null ? pileRoot : transform;
+
     private void Awake()
     {
         if (upgradeVisual == null)
@@ -97,6 +109,8 @@ public class CornField : MonoBehaviour, IUpgradeable
 
     private void Produce()
     {
+        if (!autoProductionEnabled) return;
+
         _spawnTimer += Time.deltaTime;
 
         while (_spawnTimer >= productionInterval)
@@ -138,7 +152,7 @@ public class CornField : MonoBehaviour, IUpgradeable
         DestroyKernel(_kernels.Count - 1);
     }
 
-    private void SpawnKernel()
+    private void SpawnKernel(Vector3? spawnPosition = null)
     {
         if (cornPrefab == null)
         {
@@ -156,7 +170,9 @@ public class CornField : MonoBehaviour, IUpgradeable
 
         Vector2 offset = Random.insideUnitCircle * 0.5f;
 
-        kernel.transform.position = _spawnCenter + new Vector3(
+        Vector3 center = spawnPosition ?? _spawnCenter;
+
+        kernel.transform.position = center + new Vector3(
             offset.x * spawnArea.x,
             Random.Range(-0.05f, 0.05f),
             offset.y * spawnArea.y
@@ -175,7 +191,7 @@ public class CornField : MonoBehaviour, IUpgradeable
 
         rb.linearVelocity = new Vector3(
             Random.Range(-0.2f, 0.2f),
-            -initialDownSpeed,
+            spawnPosition.HasValue ? -0.2f : -initialDownSpeed,
             Random.Range(-0.2f, 0.2f)
         );
 
@@ -188,6 +204,44 @@ public class CornField : MonoBehaviour, IUpgradeable
         // Mainkan animasi pop.
         Vector3 originalScale = kernel.transform.localScale;
         StartCoroutine(PlayPopAnimation(kernel.transform, originalScale));
+    }
+
+    // Dipanggil CornHarvestBlade ketika jagung hasil panennya hilang
+    // terserap di atas station ini: station mengeluarkan satu jagung
+    // tumpukan biasa supaya tetap bisa diambil player.
+    public void SpawnKernelAtPile()
+    {
+        // Muncul tepat di permukaan tumpukan, bukan jatuh dari atas.
+        SpawnKernel(PileAnchor.position + Vector3.up * 0.35f);
+    }
+
+    // Dipanggil CornHarvestBlade ketika jagung hasil panen mendarat
+    // di atas station ini. Jagung tersebut menjadi bagian tumpukan
+    // yang bisa diambil player seperti jagung spawn biasa.
+    public void RegisterLandedCorn(GameObject kernel)
+    {
+        if (kernel == null) return;
+        if (_kernels.Contains(kernel)) return;
+
+        EnsureCollider(kernel);
+
+        Rigidbody rb = kernel.GetComponent<Rigidbody>();
+
+        if (rb == null)
+            rb = kernel.AddComponent<Rigidbody>();
+
+        rb.isKinematic = false;
+        rb.useGravity = true;
+        rb.mass = 0.05f;
+        rb.linearDamping = 0.05f;
+        rb.angularDamping = 0.8f;
+        rb.linearVelocity = new Vector3(0f, -0.4f, 0f);
+        rb.angularVelocity = Vector3.zero;
+
+        _kernels.Add(kernel);
+
+        // Sengaja tanpa pop animation: jagung ini baru mendarat dari
+        // penerbangan, cukup fisiknya yang menyelesaikan ke tumpukan.
     }
 
     private IEnumerator PlayPopAnimation(Transform target, Vector3 originalScale)
