@@ -344,4 +344,15 @@ public class HarvesterMovement : MonoBehaviour
             previous = point;
         }
     }
+
+
+    private void OnDisable()
+    {
+        velocityX = 0f;
+        velocityZ = 0f;
+
+        accumulator = 0f;
+        isCutting = false;
+    }
+
 }

@@ -1,6 +1,6 @@
-
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.EventSystems;
 
 public class DynamicJoystick : MonoBehaviour
 {
@@ -77,10 +77,20 @@ public class DynamicJoystick : MonoBehaviour
         if (Touchscreen.current != null &&
             Touchscreen.current.primaryTouch.press.wasPressedThisFrame)
         {
+            Vector2 touchPosition =
+                Touchscreen.current.primaryTouch.position.ReadValue();
+
+            // Abaikan sentuhan jika berada di atas UI.
+            if (EventSystem.current != null &&
+                EventSystem.current.IsPointerOverGameObject(
+                    Touchscreen.current.primaryTouch.touchId.ReadValue()))
+            {
+                return;
+            }
+
             source = InputSource.Touch;
 
-            origin = current =
-                Touchscreen.current.primaryTouch.position.ReadValue();
+            origin = current = touchPosition;
 
             Begin();
             return;
@@ -90,10 +100,19 @@ public class DynamicJoystick : MonoBehaviour
         if (Mouse.current != null &&
             Mouse.current.leftButton.wasPressedThisFrame)
         {
+            Vector2 mousePosition =
+                Mouse.current.position.ReadValue();
+
+            // Abaikan klik jika berada di atas UI.
+            if (EventSystem.current != null &&
+                EventSystem.current.IsPointerOverGameObject())
+            {
+                return;
+            }
+
             source = InputSource.Mouse;
 
-            origin = current =
-                Mouse.current.position.ReadValue();
+            origin = current = mousePosition;
 
             Begin();
         }
